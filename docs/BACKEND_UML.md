@@ -7,6 +7,7 @@ Five diagrams, from the big picture down. They render on GitHub and in any Merma
 3. [Order state machine](#3-order-state-machine): allowed status changes
 4. [Class diagram](#4-class-diagram): services, repositories and the payment interface
 5. [Sequence: checkout → payment](#5-sequence-checkout--payment): one purchase end to end
+6. [Sequence: admin "View storefront" sign-in handoff](#6-sequence-admin-view-storefront-sign-in-handoff): opening the storefront signed in as the admin
 
 ---
 
@@ -18,12 +19,14 @@ flowchart LR
   AdminBrowser["Admin browser"]
 
   subgraph AdminApp["Admin app on Vercel (apps/admin, own origin)"]
-    AdminPages["Admin pages + server actions<br/>(requireAdmin on every one)"]
+    AdminPages["Admin pages + server actions<br/>(requireAdmin on every one;<br/>product create + image upload)"]
+    Handoff["/storefront-handoff<br/>(POST, admin only)"]
   end
 
   subgraph Vercel["Storefront on Vercel (server)"]
     Pages["Server components<br/>(pages)"]
-    Actions["Server actions<br/>(checkout, auth)"]
+    Actions["Server actions<br/>(checkout from cart or Buy now, auth)"]
+    Confirm["/auth/confirm<br/>(email links, admin handoff)"]
     Webhook["/api/stripe/webhook"]
     Cron["/api/cron/release-expired<br/>(daily)"]
     Services["Services<br/>(business rules)"]
@@ -42,6 +45,10 @@ flowchart LR
   Browser --> Actions
   AdminBrowser --> AdminPages
   AdminPages -- "shared src/ services" --> Services
+  AdminBrowser -- "View storefront" --> Handoff
+  Handoff -- "generateLink (service role)" --> Auth
+  Handoff -- "303 with one-time token" --> Confirm
+  Confirm -- "verifyOtp → session cookie" --> Auth
   Browser -- "pays on hosted page" --> Stripe
   Pages --> Repos
   Actions --> Services
@@ -363,7 +370,7 @@ sequenceDiagram
   participant ST as Stripe
   participant W as Webhook + Processor
 
-  C->>A: cart (product ids + quantities only)
+  C->>A: cart lines, or one line from Buy now<br/>(product ids + quantities only)
   A->>A: requireUser()
   A->>S: startCheckout(user, lines)
   S->>DB: create_order(items)
@@ -389,3 +396,31 @@ sequenceDiagram
     Note over DB: pending_payment → cancelled<br/>stock released + order_released movement
   end
 ```
+
+---
+
+## 6. Sequence: admin "View storefront" sign-in handoff
+
+The admin console and the storefront are separate origins with separate session cookies. "View storefront"
+signs the admin in on the storefront as the same account, without a password, using a single-use token.
+
+```mermaid
+sequenceDiagram
+  autonumber
+  actor AD as Admin
+  participant AC as Admin app (/storefront-handoff)
+  participant SA as Supabase Auth
+  participant SF as Storefront (/auth/confirm)
+
+  AD->>AC: POST (form, new tab)
+  AC->>AC: Origin must be the admin origin<br/>session user must be role = admin
+  AC->>SA: admin.generateLink(magiclink, own email)<br/>(service role, no email sent)
+  SA-->>AC: hashed token (single use, short-lived)
+  AC-->>AD: 303 → storefront /auth/confirm?token_hash=…&type=magiclink
+  AD->>SF: GET /auth/confirm
+  SF->>SA: verifyOtp(token_hash)
+  SA-->>SF: session
+  SF-->>AD: storefront session cookie, redirect to /
+  Note over AD,SF: New storefront tabs reuse that cookie.<br/>Admin CSP form-action allows only self + the storefront origin.
+```
+

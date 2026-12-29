@@ -1,0 +1,347 @@
+<!doctype html><html><head><meta charset="utf-8"><title>OMS backend UML</title>
+<style>body{font:15px/1.5 -apple-system,system-ui,sans-serif;max-width:1200px;margin:2rem auto;padding:0 1rem;color:#1f2328}
+pre.mermaid{background:#f6f8fa;border-radius:8px;padding:1rem;overflow:auto}code{background:#eff1f3;padding:0 .3em;border-radius:4px}h2{margin-top:2.5rem}</style></head>
+<body><h1>Backend UML</h1><p>Five diagrams, from the big picture down. They render on GitHub and in any Mermaid viewer.</p><p>1. <a href="#1-component-overview">Component overview</a>: which parts exist and who talks to whom</p><p>2. <a href="#2-data-model-er">Data model (ER)</a>: the database tables</p><p>3. <a href="#3-order-state-machine">Order state machine</a>: allowed status changes</p><p>4. <a href="#4-class-diagram">Class diagram</a>: services, repositories and the payment interface</p><p>5. <a href="#5-sequence-checkout--payment">Sequence: checkout → payment</a>: one purchase end to end</p><p>6. <a href="#6-sequence-admin-view-storefront-sign-in-handoff">Sequence: admin &quot;View storefront&quot; sign-in handoff</a>: opening the storefront signed in as the admin</p><hr><h2 id="1-component-overview">1. Component overview</h2><pre class="mermaid">flowchart LR
+  Browser[&quot;Customer browser&lt;br/&gt;(storefront)&quot;]
+  AdminBrowser[&quot;Admin browser&quot;]
+
+  subgraph AdminApp[&quot;Admin app on Vercel (apps/admin, own origin)&quot;]
+    AdminPages[&quot;Admin pages + server actions&lt;br/&gt;(requireAdmin on every one;&lt;br/&gt;product create + image upload)&quot;]
+    Handoff[&quot;/storefront-handoff&lt;br/&gt;(POST, admin only)&quot;]
+  end
+
+  subgraph Vercel[&quot;Storefront on Vercel (server)&quot;]
+    Pages[&quot;Server components&lt;br/&gt;(pages)&quot;]
+    Actions[&quot;Server actions&lt;br/&gt;(checkout from cart or Buy now, auth)&quot;]
+    Confirm[&quot;/auth/confirm&lt;br/&gt;(email links, admin handoff)&quot;]
+    Webhook[&quot;/api/stripe/webhook&quot;]
+    Cron[&quot;/api/cron/release-expired&lt;br/&gt;(daily)&quot;]
+    Services[&quot;Services&lt;br/&gt;(business rules)&quot;]
+    Repos[&quot;Repositories&lt;br/&gt;(database access)&quot;]
+  end
+
+  subgraph Supabase
+    Auth[&quot;Auth&lt;br/&gt;(sign-in, JWT)&quot;]
+    DB[(&quot;Postgres&lt;br/&gt;tables + RLS + functions&quot;)]
+    Storage[&quot;Storage&lt;br/&gt;(product images)&quot;]
+  end
+
+  Stripe[&quot;Stripe&lt;br/&gt;(Checkout, refunds)&quot;]
+
+  Browser --&gt; Pages
+  Browser --&gt; Actions
+  AdminBrowser --&gt; AdminPages
+  AdminPages -- &quot;shared src/ services&quot; --&gt; Services
+  AdminBrowser -- &quot;View storefront&quot; --&gt; Handoff
+  Handoff -- &quot;generateLink (service role)&quot; --&gt; Auth
+  Handoff -- &quot;303 with one-time token&quot; --&gt; Confirm
+  Confirm -- &quot;verifyOtp → session cookie&quot; --&gt; Auth
+  Browser -- &quot;pays on hosted page&quot; --&gt; Stripe
+  Pages --&gt; Repos
+  Actions --&gt; Services
+  Webhook --&gt; Services
+  Cron --&gt; Services
+  Services --&gt; Repos
+  Services -- &quot;PaymentGateway&quot; --&gt; Stripe
+  Repos -- &quot;user JWT (RLS applies)&quot; --&gt; DB
+  Repos -- &quot;service role (server only)&quot; --&gt; DB
+  Actions --&gt; Auth
+  Services --&gt; Storage
+  Stripe -- &quot;signed events&quot; --&gt; Webhook
+</pre><hr><h2 id="2-data-model-er">2. Data model (ER)</h2><pre class="mermaid">erDiagram
+  AUTH_USERS ||--|| PROFILES : &quot;has&quot;
+  PROFILES ||--o{ ORDERS : &quot;places&quot;
+  CATEGORIES |o--o{ PRODUCTS : &quot;groups&quot;
+  PRODUCTS ||--|| INVENTORY : &quot;stock for&quot;
+  PRODUCTS ||--o{ STOCK_MOVEMENTS : &quot;audited by&quot;
+  PRODUCTS ||--o{ ORDER_ITEMS : &quot;sold as&quot;
+  ORDERS ||--|{ ORDER_ITEMS : &quot;contains&quot;
+  ORDERS ||--|{ ORDER_STATUS_HISTORY : &quot;timeline&quot;
+  ORDERS |o--o{ STRIPE_EVENTS : &quot;processed for&quot;
+  PROFILES |o--o{ STOCK_MOVEMENTS : &quot;actor&quot;
+  PROFILES |o--o{ ORDER_STATUS_HISTORY : &quot;actor&quot;
+
+  PROFILES {
+    uuid id PK &quot;= auth.users.id&quot;
+    text email
+    text display_name &quot;only column a customer may update&quot;
+    app_role role &quot;customer | admin&quot;
+  }
+  CATEGORIES {
+    uuid id PK
+    text slug UK
+    text name
+    int sort_order
+  }
+  PRODUCTS {
+    uuid id PK
+    text sku UK
+    text name
+    text description
+    int price_minor &quot;pence&quot;
+    text currency
+    text image_path
+    bool active
+    uuid category_id FK
+  }
+  INVENTORY {
+    uuid product_id PK, FK
+    int on_hand &quot;CHECK &gt;= 0&quot;
+  }
+  STOCK_MOVEMENTS {
+    bigint id PK
+    uuid product_id FK
+    int delta
+    int on_hand_after
+    enum reason &quot;initial_stock | admin_adjustment | order_reserved | order_released&quot;
+    text reference
+    uuid actor_id FK
+    timestamptz created_at
+  }
+  ORDERS {
+    uuid id PK
+    uuid user_id FK
+    text customer_email &quot;snapshot&quot;
+    order_status status
+    int total_minor
+    text currency
+    text stripe_checkout_session_id UK
+    text stripe_payment_intent_id UK
+    text stripe_refund_id
+    timestamptz refund_requested_at
+    timestamptz reservation_expires_at
+  }
+  ORDER_ITEMS {
+    uuid id PK
+    uuid order_id FK
+    uuid product_id FK
+    text sku &quot;snapshot&quot;
+    text product_name &quot;snapshot&quot;
+    int unit_price_minor &quot;snapshot&quot;
+    int quantity &quot;1-100&quot;
+    int line_total_minor &quot;generated&quot;
+  }
+  ORDER_STATUS_HISTORY {
+    bigint id PK
+    uuid order_id FK
+    order_status from_status
+    order_status to_status
+    enum source &quot;customer (own cancel) | admin | stripe_webhook | system (cron, lazy expiry)&quot;
+    uuid actor_id FK
+    text note
+  }
+  STRIPE_EVENTS {
+    text id PK &quot;Stripe event id = idempotency key&quot;
+    text type
+    uuid order_id FK
+    text outcome &quot;applied | noop | conflict | ignored&quot;
+  }
+</pre><p>RLS is enabled on every table. Writes to inventory, stock_movements, orders and the history tables</p><p>happen only inside <code>SECURITY DEFINER</code> database functions (<code>create_order</code>, <code>admin_adjust_stock</code>,</p><p><code>apply_stripe_event</code>, …), so every stock change is logged and every status change is validated.</p><hr><h2 id="3-order-state-machine">3. Order state machine</h2><pre class="mermaid">stateDiagram-v2
+  [*] --&gt; pending_payment : create_order()&lt;br/&gt;stock decremented
+  pending_payment --&gt; paid : Stripe webhook only&lt;br/&gt;(completed / succeeded)
+  pending_payment --&gt; cancelled : session expired / payment_failed /&lt;br/&gt;customer or admin cancel / cron /&lt;br/&gt;lazy expiry in create_order&lt;br/&gt;stock released
+  paid --&gt; fulfilled : admin
+  paid --&gt; refunded : charge.refunded webhook&lt;br/&gt;(after admin refund)
+  fulfilled --&gt; [*]
+  cancelled --&gt; [*]
+  refunded --&gt; [*]
+</pre><p>Every other transition is rejected inside the database (<code>order_transition_allowed</code>).</p><p>Expired reservations are released three ways: Stripe&#x27;s <code>checkout.session.expired</code> webhook (normal</p><p>path), <b>lazily inside <code>create_order</code></b> (it first cancels the buyer&#x27;s own expired pending orders and any</p><p>expired orders holding products in the cart, before the pending-cap check and before locking</p><p>inventory), and the daily cron as a final backstop. Each cancellation is recorded in</p><p><code>order_status_history</code> with its source: <code>customer</code> when customers cancel their own order, <code>admin</code>,</p><p><code>stripe_webhook</code>, or <code>system</code> (cron, lazy expiry, checkout compensation).</p><hr><h2 id="4-class-diagram">4. Class diagram</h2><pre class="mermaid">classDiagram
+  direction LR
+
+  class PaymentGateway {
+    &lt;&lt;interface&gt;&gt;
+    +createCheckoutSession(input) CheckoutSessionRef
+    +getCheckoutSessionState(sessionId) CheckoutSessionState
+    +getOpenCheckoutUrl(sessionId) string
+    +expireCheckoutSession(sessionId) ExpireSessionResult
+    +getCompletedPayment(sessionId) CompletedPayment
+    +getPaymentIntentOrderId(paymentIntentId) string
+    +refundPayment(orderId, paymentIntentId) RefundRef
+  }
+  class StripePaymentGateway {
+    -stripe: Stripe
+    -findFullRefund(paymentIntentId) RefundRef
+  }
+  PaymentGateway &lt;|.. StripePaymentGateway
+
+  class ImageStorage {
+    &lt;&lt;interface&gt;&gt;
+    +upload(productId, file) string
+    +remove(path) void
+  }
+  class SupabaseProductImageStorage
+  ImageStorage &lt;|.. SupabaseProductImageStorage
+
+  class CheckoutService {
+    +startCheckout(user, lines) StartedCheckout
+    +abandonCheckout(user, orderId) AbandonOutcome
+    +resumeCheckout(user, orderId) ResumeCheckoutResult
+    -compensate(orderId, sessionId) void
+  }
+  class AdminOrderService {
+    +fulfil(orderId, note) void
+    +cancel(orderId, note) void
+    +refund(orderId) RefundRequestOutcome
+  }
+  class AdminProductService {
+    +create(input) string
+    +update(productId, patch) void
+    +setActive(productId, active) void
+    +adjustStock(productId, delta, reason) number
+    +replaceImage(productId, file) string
+  }
+  class ReservationExpiryService {
+    +releaseExpired() ReservationExpirySummary
+  }
+  class StripeWebhookProcessor {
+    -handlers: Map~type, StripeEventHandler~
+    +process(event) WebhookProcessingResult
+    -handleRedelivery(event, handler)
+    -onConflict(event, resolved)
+  }
+
+  class StripeEventHandler {
+    &lt;&lt;interface&gt;&gt;
+    +eventTypes: Type[]
+    +resolve(event) ResolvedEventAction
+  }
+  class TypedStripeEventHandler~T~ {
+    &lt;&lt;abstract&gt;&gt;
+    #handle(event)* ResolvedEventAction
+  }
+  StripeEventHandler &lt;|.. TypedStripeEventHandler
+  TypedStripeEventHandler &lt;|-- CheckoutSessionPaidHandler
+  TypedStripeEventHandler &lt;|-- CheckoutSessionCancelHandler
+  TypedStripeEventHandler &lt;|-- PaymentIntentSucceededHandler
+  TypedStripeEventHandler &lt;|-- PaymentIntentFailedHandler
+  TypedStripeEventHandler &lt;|-- ChargeRefundedHandler
+
+  class CatalogRepository {
+    +listActive()
+    +getById(id)
+    +getByIds(ids)
+  }
+  class CustomerOrderRepository {
+    +create(items) string
+    +listForUser(userId)
+    +getForUser(userId, orderId)
+  }
+  class OrderLookup {
+    &lt;&lt;interface&gt;&gt;
+    +findById(orderId)
+    +findByPaymentIntentId(paymentIntentId)
+  }
+  class SystemOrderRepository {
+    +findExpiredPending(now, limit)
+    +attachCheckoutSession(orderId, sessionId)
+    +cancel(orderId, note, refundedPaymentIntentId?, cancelledBy?)
+    +deferExpiryCheck(orderIds)
+  }
+  OrderLookup &lt;|.. SystemOrderRepository
+  class StripeEventRepository {
+    +isProcessed(eventId) bool
+    +recordedOutcome(eventId) string
+    +apply(input) ApplyStripeEventResult
+  }
+  class AdminOrderRepository {
+    +list(filters: status, orderId, shortId, emailContains) OrderListPage
+    +findById(id) AdminOrderDetail
+    +updateStatus(orderId, to, note)
+    +requestRefund(orderId)
+    +recordRefundRequest(orderId, refundId)
+  }
+  class AdminProductRepository {
+    +list() AdminProduct[]
+    +findById(id)
+    +create(input) string
+    +update(id, patch)
+    +adjustStock(productId, delta, note) number
+  }
+
+  CheckoutService --&gt; CatalogRepository
+  CheckoutService --&gt; CustomerOrderRepository
+  CheckoutService --&gt; SystemOrderRepository
+  CheckoutService --&gt; PaymentGateway
+  AdminOrderService --&gt; AdminOrderRepository
+  AdminOrderService --&gt; PaymentGateway
+  AdminProductService --&gt; AdminProductRepository
+  AdminProductService --&gt; ImageStorage
+  ReservationExpiryService --&gt; SystemOrderRepository
+  ReservationExpiryService --&gt; PaymentGateway
+  StripeWebhookProcessor --&gt; StripeEventRepository
+  StripeWebhookProcessor --&gt; OrderLookup
+  StripeWebhookProcessor --&gt; PaymentGateway
+  StripeWebhookProcessor o-- StripeEventHandler : registry
+  PaymentIntentFailedHandler --&gt; OrderLookup
+  PaymentIntentFailedHandler --&gt; PaymentGateway
+  ChargeRefundedHandler --&gt; OrderLookup
+  ChargeRefundedHandler --&gt; PaymentGateway
+</pre><p>Errors share one hierarchy, mapped to user-safe <code>ActionResult</code>s by <code>runAction</code>:</p><pre class="mermaid">classDiagram
+  Error &lt;|-- DomainError
+  DomainError &lt;|-- NotAuthenticatedError
+  DomainError &lt;|-- NotAuthorizedError
+  DomainError &lt;|-- ValidationError
+  ValidationError &lt;|-- UniqueViolationError
+  ValidationError &lt;|-- DuplicateSkuError
+  DomainError &lt;|-- InsufficientStockError
+  DomainError &lt;|-- InvalidTransitionError
+  DomainError &lt;|-- PaymentProviderError
+  class DomainError {
+    +code: DomainErrorCode
+    +details: Record
+  }
+</pre><p><b>SOLID in this design</b></p><p>- <b>Single responsibility:</b> services hold business rules, repositories only talk to the database,</p><p>  handlers only translate one Stripe event type into an order action.</p><p>- <b>Open/closed:</b> a new Stripe event type means a new handler class registered with the</p><p>  processor. The processor itself doesn&#x27;t change.</p><p>- <b>Liskov substitution:</b> every handler can stand in for <code>StripeEventHandler</code>.</p><p>- <b>Interface segregation:</b> handlers depend on the narrow <code>OrderLookup</code> interface, not the whole</p><p>  <code>SystemOrderRepository</code>.</p><p>- <b>Dependency inversion:</b> services depend on <code>PaymentGateway</code> and <code>ImageStorage</code> interfaces;</p><p>  Stripe and Supabase Storage are swappable implementations.</p><hr><h2 id="5-sequence-checkout--payment">5. Sequence: checkout → payment</h2><pre class="mermaid">sequenceDiagram
+  autonumber
+  actor C as Customer
+  participant A as startCheckoutAction
+  participant S as CheckoutService
+  participant DB as Postgres (create_order)
+  participant ST as Stripe
+  participant W as Webhook + Processor
+
+  C-&gt;&gt;A: cart lines, or one line from Buy now&lt;br/&gt;(product ids + quantities only)
+  A-&gt;&gt;A: requireUser()
+  A-&gt;&gt;S: startCheckout(user, lines)
+  S-&gt;&gt;DB: create_order(items)
+  Note over DB: one transaction:&lt;br/&gt;per-user advisory lock&lt;br/&gt;release expired reservations (own + same products)&lt;br/&gt;check pending cap (max 3)&lt;br/&gt;lock inventory rows FOR UPDATE (id order)&lt;br/&gt;check stock, price from DB&lt;br/&gt;insert order + items, decrement stock,&lt;br/&gt;log stock_movements
+  DB--&gt;&gt;S: order_id (pending_payment)
+  S-&gt;&gt;ST: create Checkout Session (DB prices, 31 min)
+  ST--&gt;&gt;S: session id + url
+  S-&gt;&gt;DB: attach_checkout_session
+  S--&gt;&gt;C: redirect to Stripe
+  C-&gt;&gt;ST: pays (4242…)
+  ST-&gt;&gt;W: checkout.session.completed (signed)
+  W-&gt;&gt;W: verify signature
+  W-&gt;&gt;DB: apply_stripe_event(event id, mark_paid, amount)
+  Note over DB: one transaction:&lt;br/&gt;insert event id (ON CONFLICT DO NOTHING)&lt;br/&gt;check amount/currency&lt;br/&gt;pending_payment → paid + history row
+  DB--&gt;&gt;W: applied (or duplicate on replay)
+  W--&gt;&gt;ST: 200
+  C-&gt;&gt;C: success page reads status → &quot;Paid&quot;
+
+  alt card declined / session expired
+    ST-&gt;&gt;W: payment_failed / session.expired
+    W-&gt;&gt;ST: expire session (if still open)
+    W-&gt;&gt;DB: apply_stripe_event(cancel)
+    Note over DB: pending_payment → cancelled&lt;br/&gt;stock released + order_released movement
+  end
+</pre><hr><h2 id="6-sequence-admin-view-storefront-sign-in-handoff">6. Sequence: admin &quot;View storefront&quot; sign-in handoff</h2><p>The admin console and the storefront are separate origins with separate session cookies. &quot;View storefront&quot;</p><p>signs the admin in on the storefront as the same account, without a password, using a single-use token.</p><pre class="mermaid">sequenceDiagram
+  autonumber
+  actor AD as Admin
+  participant AC as Admin app (/storefront-handoff)
+  participant SA as Supabase Auth
+  participant SF as Storefront (/auth/confirm)
+
+  AD-&gt;&gt;AC: POST (form, new tab)
+  AC-&gt;&gt;AC: Origin must be the admin origin&lt;br/&gt;session user must be role = admin
+  AC-&gt;&gt;SA: admin.generateLink(magiclink, own email)&lt;br/&gt;(service role, no email sent)
+  SA--&gt;&gt;AC: hashed token (single use, short-lived)
+  AC--&gt;&gt;AD: 303 → storefront /auth/confirm?token_hash=…&amp;type=magiclink
+  AD-&gt;&gt;SF: GET /auth/confirm
+  SF-&gt;&gt;SA: verifyOtp(token_hash)
+  SA--&gt;&gt;SF: session
+  SF--&gt;&gt;AD: storefront session cookie, redirect to /
+  Note over AD,SF: New storefront tabs reuse that cookie.&lt;br/&gt;Admin CSP form-action allows only self + the storefront origin.
+</pre>
+<script type="module">import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs";
+mermaid.initialize({startOnLoad:false,theme:"default"});
+try{await mermaid.run();document.body.dataset.ok="1"}catch(e){document.body.dataset.err=String(e)}</script></body></html>
