@@ -31,7 +31,7 @@ export function Logo({ className }: { className?: string }) {
       )}
     >
       <LogoMark />
-      <span aria-hidden="true">FastCart</span>
+      <span aria-hidden="true" className="font-brand text-xl font-normal tracking-wide">FastCart</span>
     </Link>
   );
 }

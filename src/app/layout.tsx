@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Geist, Geist_Mono, Righteous } from "next/font/google";
 import { unstable_rethrow } from "next/navigation";
 import type { ReactNode } from "react";
 import { AnnouncementBar } from "@/components/layout/announcement-bar";
@@ -20,6 +20,7 @@ import "./globals.css";
 
 const geistSans = Geist({ subsets: ["latin"], variable: "--font-sans" });
 const geistMono = Geist_Mono({ subsets: ["latin"], variable: "--font-mono" });
+const brandFont = Righteous({ subsets: ["latin"], weight: "400", variable: "--font-brand" });
 
 export const metadata: Metadata = {
   title: { default: "FastCart — everyday essentials, delivered fast", template: "%s · FastCart" },
@@ -57,7 +58,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
   const adminUrl = user?.role === "admin" ? publicEnv.adminUrl : null;
 
   return (
-    <html lang="en" suppressHydrationWarning className={cn(geistSans.variable, geistMono.variable)}>
+    <html lang="en" suppressHydrationWarning className={cn(geistSans.variable, geistMono.variable, brandFont.variable)}>
       <body className="flex min-h-screen flex-col bg-background font-sans text-foreground antialiased">
         <a
           href="#main-content"

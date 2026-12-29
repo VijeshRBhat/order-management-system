@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Geist, Geist_Mono, Righteous } from "next/font/google";
 import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 import { adminEnv } from "@admin/lib/env";
@@ -8,6 +8,7 @@ import "./globals.css";
 
 const geistSans = Geist({ subsets: ["latin"], variable: "--font-sans" });
 const geistMono = Geist_Mono({ subsets: ["latin"], variable: "--font-mono" });
+const brandFont = Righteous({ subsets: ["latin"], weight: "400", variable: "--font-brand" });
 
 export const metadata: Metadata = {
   title: { default: "FastCart Admin", template: "%s · FastCart Admin" },
@@ -27,7 +28,7 @@ export default function AdminRootLayout({ children }: Readonly<{ children: React
   adminEnv();
 
   return (
-    <html lang="en" suppressHydrationWarning className={cn(geistSans.variable, geistMono.variable)}>
+    <html lang="en" suppressHydrationWarning className={cn(geistSans.variable, geistMono.variable, brandFont.variable)}>
       <body className="min-h-dvh bg-background font-sans text-foreground antialiased">
         <a
           href="#main-content"

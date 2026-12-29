@@ -43,7 +43,7 @@ function Brand() {
     <Link href="/" className={cn("flex items-center gap-2.5 rounded-lg px-2 py-1.5", FOCUS_RING)}>
       <LogoMark />
       <span className="flex flex-col leading-tight">
-        <span className="text-sm font-semibold tracking-tight">FastCart</span>
+        <span className="font-brand text-base font-normal tracking-wide">FastCart</span>
         <span className="text-xs text-muted-foreground">Admin console</span>
       </span>
     </Link>
