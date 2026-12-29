@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import type { AuthFormState } from "@/components/auth/form-state";
+import { isRecentRecoverySession } from "@/lib/auth/recovery-session";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { authServiceFailure, formFailure, readForm, validationFailure } from "../form-results";
 import { resetPasswordSchema } from "../schemas";
@@ -14,12 +15,13 @@ export async function resetPasswordAction(
   const parsed = resetPasswordSchema.safeParse(readForm(formData, ["password", "confirmPassword"]));
   if (!parsed.success) return validationFailure(parsed.error);
 
-  // The recovery link (via /auth/confirm) establishes the session that authorises this change.
+  // Only a fresh session from the emailed reset link (via /auth/confirm) may change the password;
+  // an ordinary signed-in session would let anyone at an unlocked browser take over the account.
   const supabase = await createSupabaseServerClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (!user) {
+  if (!user || !(await isRecentRecoverySession(supabase))) {
     return formFailure("Your reset link has expired. Please request a new one.");
   }
 

@@ -59,6 +59,13 @@ export class StripePaymentGateway implements PaymentGateway {
     return this.toState(session.status);
   }
 
+  async getOpenCheckoutUrl(sessionId: string): Promise<string | null> {
+    const session = await this.call("checkout.sessions.retrieve", () =>
+      this.stripe.checkout.sessions.retrieve(sessionId),
+    );
+    return this.toState(session.status) === "open" ? session.url : null;
+  }
+
   async expireCheckoutSession(sessionId: string): Promise<ExpireSessionResult> {
     const state = await this.getCheckoutSessionState(sessionId);
     if (state === "complete") return "already_complete";
@@ -98,6 +105,11 @@ export class StripePaymentGateway implements PaymentGateway {
   }
 
   async refundPayment(input: { orderId: string; paymentIntentId: string }): Promise<RefundRef> {
+    // A replay after the idempotency key expired (24h) would otherwise fail with
+    // charge_already_refunded and make the webhook return 500 for days.
+    const existing = await this.findFullRefund(input.paymentIntentId);
+    if (existing) return existing;
+
     const refund = await this.call("refunds.create", () =>
       this.stripe.refunds.create(
         {
@@ -108,6 +120,19 @@ export class StripePaymentGateway implements PaymentGateway {
       ),
     );
     return { id: refund.id };
+  }
+
+  private async findFullRefund(paymentIntentId: string): Promise<RefundRef | null> {
+    const intent = await this.call("paymentIntents.retrieve", () =>
+      this.stripe.paymentIntents.retrieve(paymentIntentId, { expand: ["latest_charge"] }),
+    );
+    const charge = intent.latest_charge;
+    if (!charge || typeof charge === "string" || !charge.refunded) return null;
+    const refunds = await this.call("refunds.list", () =>
+      this.stripe.refunds.list({ payment_intent: paymentIntentId, limit: 1 }),
+    );
+    const latest = refunds.data[0];
+    return latest ? { id: latest.id } : null;
   }
 
   private toPaymentStatus(intent: Stripe.PaymentIntent): CompletedPaymentStatus {

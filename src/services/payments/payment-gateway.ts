@@ -50,12 +50,18 @@ export interface RefundRef {
 export interface PaymentGateway {
   createCheckoutSession(input: CreateCheckoutSessionInput): Promise<CheckoutSessionRef>;
   getCheckoutSessionState(sessionId: string): Promise<CheckoutSessionState>;
+  /** Hosted payment URL of a session that can still be paid, or null once it is complete/expired. */
+  getOpenCheckoutUrl(sessionId: string): Promise<string | null>;
   /** Close an open session so it can no longer be paid. Safe to call repeatedly. */
   expireCheckoutSession(sessionId: string): Promise<ExpireSessionResult>;
   /** Payment state behind a session that expireCheckoutSession reported as already complete. */
   getCompletedPayment(sessionId: string): Promise<CompletedPayment>;
   /** The order id we wrote into the PaymentIntent metadata, if any. */
   getPaymentIntentOrderId(paymentIntentId: string): Promise<string | null>;
-  /** Full refund of a captured payment. Idempotent per (order, payment). */
+  /**
+   * Full refund of a captured payment. Idempotent per (order, payment), also
+   * after Stripe's 24h idempotency-key window: a payment that is already fully
+   * refunded resolves to its existing refund instead of failing.
+   */
   refundPayment(input: { orderId: string; paymentIntentId: string }): Promise<RefundRef>;
 }

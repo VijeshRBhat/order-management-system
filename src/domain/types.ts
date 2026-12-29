@@ -61,3 +61,8 @@ export interface CartLineInput {
  * - payment_in_progress: Stripe already completed the session; the webhook will mark it paid.
  */
 export type AbandonOutcome = "cancelled" | "already_closed" | "payment_in_progress";
+
+/** Result of "Pay now" on a pending order: back to its Stripe session, or why not. */
+export type ResumeCheckoutResult =
+  | { outcome: "redirect"; url: string }
+  | { outcome: "expired" | "already_closed" | "payment_in_progress" };

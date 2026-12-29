@@ -3,7 +3,7 @@
 import { z } from "zod";
 import { idSchema } from "@/domain/ids";
 import { CART_LIMITS } from "@/domain/cart-limits";
-import type { AbandonOutcome } from "@/domain/types";
+import type { AbandonOutcome, ResumeCheckoutResult } from "@/domain/types";
 import { runAction, type ActionResult } from "@/lib/action-result";
 import { requireUser, type AuthContext } from "@/lib/auth/session";
 import { serverEnv } from "@/lib/env";
@@ -14,7 +14,6 @@ import { CustomerOrderRepository } from "@/repositories/customer-order-repositor
 import { SystemOrderRepository } from "@/repositories/system-order-repository";
 import { CheckoutService } from "@/services/checkout/checkout-service";
 import { StripePaymentGateway } from "@/services/payments/stripe-payment-gateway";
-
 
 const checkoutLinesSchema = z
   .array(
@@ -59,5 +58,17 @@ export async function abandonCheckoutAction(
     const ctx = await requireUser();
     const outcome = await checkoutService(ctx).abandonCheckout(ctx.user, parsed.data);
     return { outcome };
+  });
+}
+
+/** "Pay now" on a pending order: the client redirects to the returned Stripe URL. */
+export async function resumeCheckoutAction(
+  orderId: unknown,
+): Promise<ActionResult<ResumeCheckoutResult>> {
+  return runAction("resumeCheckout", async () => {
+    const parsed = idSchema.safeParse(orderId);
+    if (!parsed.success) throw new ValidationError("Invalid order reference.");
+    const ctx = await requireUser();
+    return checkoutService(ctx).resumeCheckout(ctx.user, parsed.data);
   });
 }

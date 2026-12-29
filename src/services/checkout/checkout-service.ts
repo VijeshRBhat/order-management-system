@@ -1,6 +1,11 @@
 import "server-only";
 import { CART_LIMITS } from "@/domain/cart-limits";
-import type { AbandonOutcome, CartLineInput, OrderDetail } from "@/domain/types";
+import type {
+  AbandonOutcome,
+  CartLineInput,
+  OrderDetail,
+  ResumeCheckoutResult,
+} from "@/domain/types";
 import type { SessionUser } from "@/lib/auth/session";
 import {
   DomainError,
@@ -94,6 +99,25 @@ export class CheckoutService {
       throw error;
     }
     return "cancelled";
+  }
+
+  /**
+   * "Pay now" for a pending order: send the customer back to its Stripe
+   * session while that session can still be paid. A session that has already
+   * expired releases the reservation here rather than waiting for the webhook.
+   */
+  async resumeCheckout(user: SessionUser, orderId: string): Promise<ResumeCheckoutResult> {
+    const order = await this.loadOwnOrder(user, orderId);
+    if (order.status !== "pending_payment") return { outcome: "already_closed" };
+
+    if (order.stripeCheckoutSessionId) {
+      const url = await this.gateway.getOpenCheckoutUrl(order.stripeCheckoutSessionId);
+      if (url) return { outcome: "redirect", url };
+    }
+
+    const outcome = await this.abandonCheckout(user, orderId);
+    if (outcome === "payment_in_progress") return { outcome };
+    return { outcome: outcome === "cancelled" ? "expired" : "already_closed" };
   }
 
   /** Validate bounds and merge duplicate product lines (prices never come from the client). */

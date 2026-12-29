@@ -21,7 +21,8 @@ Stripe Checkout (test mode) · Vercel
   - Product list and detail pages showing live availability.
   - Cart stored in `localStorage`; quantities are capped at the stock available.
   - Checkout goes to Stripe Checkout; prices are calculated server-side.
-  - Order confirmation page and a "My orders" page with status history.
+  - Order confirmation page and a "My orders" page with status history. An unpaid order can be
+    resumed ("Pay now") or cancelled, which releases its stock immediately.
 - **Stock**
   - Stock is decremented atomically with `SELECT … FOR UPDATE` inside `create_order()`.
   - Stock is released on expiry, on payment failure or on cancel.

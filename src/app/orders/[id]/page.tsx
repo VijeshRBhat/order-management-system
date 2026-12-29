@@ -2,10 +2,12 @@ import { CalendarDays, Clock } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { abandonCheckoutAction, resumeCheckoutAction } from "@/app/checkout/actions";
 import { formatDateTime } from "@/domain/datetime";
 import { isId } from "@/domain/ids";
 import { Container } from "@/components/layout/container";
 import { OrderLinesTable } from "@/components/orders/order-lines-table";
+import { PendingOrderActions } from "@/components/orders/pending-order-actions";
 import { StatusBadge } from "@/components/orders/status-badge";
 import { StatusTimeline } from "@/components/orders/status-timeline";
 import {
@@ -62,19 +64,23 @@ export default async function OrderDetailPage({ params }: PageProps) {
         </header>
 
         {order.status === "pending_payment" ? (
-          <p
-            role="status"
-            className="flex items-start gap-2.5 rounded-2xl border border-warning/30 bg-warning/10 p-4 text-sm text-warning-foreground"
-          >
-            <Clock className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-            <span>
-              Awaiting payment. Your items are reserved until{" "}
-              <time dateTime={order.reservationExpiresAt}>
-                {formatDateTime(order.reservationExpiresAt)}
-              </time>
-              ; after that the order is cancelled automatically.
-            </span>
-          </p>
+          <div className="flex flex-col gap-4 rounded-2xl border border-warning/30 bg-warning/10 p-4 sm:flex-row sm:items-center sm:justify-between">
+            <p role="status" className="flex items-start gap-2.5 text-sm text-warning-foreground">
+              <Clock className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+              <span>
+                Awaiting payment. Your items are reserved until{" "}
+                <time dateTime={order.reservationExpiresAt}>
+                  {formatDateTime(order.reservationExpiresAt)}
+                </time>
+                ; after that the order is cancelled automatically.
+              </span>
+            </p>
+            <PendingOrderActions
+              orderId={order.id}
+              resumeCheckout={resumeCheckoutAction}
+              cancelOrder={abandonCheckoutAction}
+            />
+          </div>
         ) : null}
 
         <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
