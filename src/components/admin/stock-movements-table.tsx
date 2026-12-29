@@ -11,7 +11,6 @@ const REASON_LABELS: Record<StockMovementReason, string> = {
   order_released: "Released by order",
 };
 
-
 function isOrderMovement(reason: StockMovementReason): boolean {
   return reason === "order_reserved" || reason === "order_released";
 }
@@ -29,10 +28,10 @@ export function StockMovementsTable({ movements }: { movements: StockMovement[] 
         <thead className="bg-zinc-50 text-left text-zinc-700">
           <tr>
             <th scope="col" className="px-4 py-2 font-medium">When (UTC)</th>
-            <th scope="col" className="px-4 py-2 font-medium">Reason</th>
+            <th scope="col" className="px-4 py-2 font-medium">Type</th>
             <th scope="col" className="px-4 py-2 text-right font-medium">Change</th>
             <th scope="col" className="px-4 py-2 text-right font-medium">On hand after</th>
-            <th scope="col" className="px-4 py-2 font-medium">Details</th>
+            <th scope="col" className="px-4 py-2 font-medium">Reason / note</th>
           </tr>
         </thead>
         <tbody className="divide-y divide-zinc-100 bg-white">

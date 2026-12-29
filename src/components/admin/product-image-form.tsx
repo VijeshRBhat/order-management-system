@@ -22,13 +22,15 @@ export function ProductImageForm({
   return (
     <form onSubmit={onSubmit} className="space-y-4" aria-label="Product image">
       {imageUrl ? (
-        <div className="w-60">
+        <figure className="w-60 space-y-1">
           <ProductImage src={imageUrl} alt={productName} sizes="240px" />
-        </div>
+          <figcaption className="text-xs text-zinc-600">Current image</figcaption>
+        </figure>
       ) : (
         <p className="text-sm text-zinc-600">No image uploaded yet.</p>
       )}
-      <FormAlert result={result} successMessage="Image updated." />
+      {/* A field error is shown (once) next to the input instead of as a form-level alert. */}
+      <FormAlert result={error ? null : result} successMessage="Image updated." />
       <div className="space-y-1">
         <label htmlFor="product-image" className="block text-sm font-medium text-zinc-800">
           {imageUrl ? "Replace image" : "Upload image"}
@@ -47,7 +49,7 @@ export function ProductImageForm({
           JPEG, PNG or WebP, up to 5 MB.
         </p>
         {error ? (
-          <p id="product-image-error" className="text-sm text-red-700">
+          <p id="product-image-error" role="alert" className="text-sm text-red-700">
             {error}
           </p>
         ) : null}

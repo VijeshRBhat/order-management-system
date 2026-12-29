@@ -49,6 +49,21 @@ export class ValidationError extends DomainError {
   }
 }
 
+/** A unique constraint was violated; `constraint` is the Postgres constraint name when known. */
+export class UniqueViolationError extends ValidationError {
+  constructor(readonly constraint: string | null) {
+    super("A record with that value already exists.");
+  }
+}
+
+export class DuplicateSkuError extends ValidationError {
+  constructor(sku: string) {
+    super("Please correct the highlighted fields.", {
+      fieldErrors: { sku: `A product with SKU ${sku} already exists.` },
+    });
+  }
+}
+
 export class InsufficientStockError extends DomainError {
   constructor(details: Record<string, unknown>) {
     const available = typeof details.available === "number" ? details.available : undefined;
@@ -143,7 +158,7 @@ export function fromPostgrestError(error: PostgrestError, context: string): Doma
   }
 
   if (error.code === "23505") {
-    return new ValidationError("A record with that value already exists.", details);
+    return new UniqueViolationError(/unique constraint "([^"]+)"/.exec(error.message)?.[1] ?? null);
   }
   if (error.code === "23514" || error.code === "22P02") {
     return new ValidationError("One or more values are invalid.", details);

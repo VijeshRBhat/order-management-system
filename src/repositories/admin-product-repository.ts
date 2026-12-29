@@ -1,6 +1,12 @@
 import "server-only";
+import type { PostgrestError } from "@supabase/supabase-js";
 import type { StockMovementReason, Tables } from "@/lib/database.types";
-import { DomainError, fromPostgrestError } from "@/lib/errors";
+import {
+  DomainError,
+  DuplicateSkuError,
+  UniqueViolationError,
+  fromPostgrestError,
+} from "@/lib/errors";
 import { productImageUrl } from "@/lib/public-env";
 import type { AppSupabaseClient } from "@/lib/supabase/server";
 
@@ -45,6 +51,9 @@ export interface ProductPatch {
   priceMinor?: number;
   active?: boolean;
 }
+
+/** Name Postgres gives the inline `unique` on products.sku. */
+const SKU_UNIQUE_CONSTRAINT = "products_sku_key";
 
 const PRODUCT_COLUMNS =
   "id, sku, name, description, price_minor, currency, image_path, active, created_at, updated_at";
@@ -119,7 +128,7 @@ export class AdminProductRepository {
       p_initial_stock: input.initialStock,
       p_active: input.active,
     });
-    if (error) throw fromPostgrestError(error, "admin_create_product");
+    if (error) throw this.writeError(error, "admin_create_product", input.sku);
     return data;
   }
 
@@ -135,7 +144,7 @@ export class AdminProductRepository {
       })
       .eq("id", id)
       .select("id");
-    if (error) throw fromPostgrestError(error, "admin product update");
+    if (error) throw this.writeError(error, "admin product update", patch.sku);
     if (data.length === 0) throw new DomainError("product_not_found", "Product not found.");
   }
 
@@ -158,6 +167,16 @@ export class AdminProductRepository {
     });
     if (error) throw fromPostgrestError(error, "admin_adjust_stock");
     return data;
+  }
+
+  /** Like fromPostgrestError, but a clash on the SKU becomes a field error naming it. */
+  private writeError(error: PostgrestError, context: string, sku: string | undefined): DomainError {
+    const mapped = fromPostgrestError(error, context);
+    return sku !== undefined &&
+      mapped instanceof UniqueViolationError &&
+      mapped.constraint === SKU_UNIQUE_CONSTRAINT
+      ? new DuplicateSkuError(sku)
+      : mapped;
   }
 
   private toProduct(

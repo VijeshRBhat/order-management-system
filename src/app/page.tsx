@@ -5,11 +5,23 @@ import { CatalogRepository } from "@/repositories/catalog-repository";
 // Availability changes with every order; never serve a cached listing.
 export const dynamic = "force-dynamic";
 
-export default async function HomePage() {
-  const products = await new CatalogRepository(await createSupabaseServerClient()).listActive();
+export default async function HomePage({
+  searchParams,
+}: {
+  searchParams: Promise<{ error?: string }>;
+}) {
+  const [{ error }, products] = await Promise.all([
+    searchParams,
+    createSupabaseServerClient().then((client) => new CatalogRepository(client).listActive()),
+  ]);
 
   return (
     <section aria-labelledby="products-heading" className="flex flex-col gap-6">
+      {error === "forbidden" ? (
+        <p role="alert" className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">
+          You don&apos;t have access to the admin area.
+        </p>
+      ) : null}
       <h1 id="products-heading" className="text-2xl font-semibold text-zinc-900">
         Products
       </h1>

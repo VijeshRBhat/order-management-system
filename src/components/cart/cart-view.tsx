@@ -140,13 +140,12 @@ export function CartView({
     const product = products.get(line.productId);
     return { line, product, problem: lineProblem(line, product) };
   });
-  const hasProblems = rows.some((r) => r.problem !== null);
-  const priced = rows.filter((r) => r.product);
-  const currency = priced[0]?.product?.currency ?? "gbp";
-  const subtotal = priced.reduce(
-    (sum, r) => sum + (r.product?.priceMinor ?? 0) * r.line.quantity,
-    0,
-  );
+  // Only lines that can be bought as they stand count towards the subtotal.
+  const purchasable = rows.flatMap((r) => (r.product && r.problem === null ? [{ ...r, product: r.product }] : []));
+  const excludedCount = rows.length - purchasable.length;
+  const hasProblems = excludedCount > 0;
+  const currency = rows.find((r) => r.product)?.product?.currency ?? "gbp";
+  const subtotal = purchasable.reduce((sum, r) => sum + r.product.priceMinor * r.line.quantity, 0);
 
   return (
     <div className="flex flex-col gap-6">
@@ -218,6 +217,12 @@ export function CartView({
         <p className="text-lg font-semibold text-zinc-900">
           Subtotal: {formatMoney(subtotal, currency)}
         </p>
+        {hasProblems ? (
+          <p className="text-sm text-zinc-700">
+            Excludes {excludedCount} {excludedCount === 1 ? "item" : "items"} that can&apos;t be bought as
+            they are.
+          </p>
+        ) : null}
         <p className="text-xs text-zinc-600">Prices and stock are confirmed when you check out.</p>
         {signedIn ? (
           <CheckoutButton

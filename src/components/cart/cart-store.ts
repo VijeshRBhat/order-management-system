@@ -7,9 +7,17 @@ const CART_STORAGE_KEY = "oms.cart.v1";
 
 const EMPTY: readonly CartLineInput[] = Object.freeze([]);
 
+/**
+ * Over-limit quantities (e.g. edited by hand) are capped rather than dropped, so
+ * the line stays visible and the cart can flag it against live stock.
+ */
 const storedLineSchema = z.object({
   productId: idSchema,
-  quantity: z.number().int().min(1).max(CART_LIMITS.maxQuantityPerLine),
+  quantity: z
+    .number()
+    .int()
+    .min(1)
+    .transform((quantity) => Math.min(quantity, CART_LIMITS.maxQuantityPerLine)),
 });
 
 type Listener = () => void;
