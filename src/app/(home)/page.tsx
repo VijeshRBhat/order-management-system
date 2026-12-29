@@ -109,8 +109,32 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
         </Container>
       ) : null}
 
+      {newIn.length > 0 ? (
+        <section aria-labelledby="new-in-heading" className="py-16 sm:py-24">
+          <Container className="flex flex-col gap-8">
+            <SectionHeading
+              id="new-in-heading"
+              eyebrow="Just added"
+              title="New in"
+              description="The latest additions to the catalogue."
+              action={{ href: "/products?sort=newest", label: "View all" }}
+            />
+          </Container>
+          {/* Horizontal rail on small screens, grid on large ones. */}
+          <div className="mx-auto w-full max-w-7xl lg:px-8">
+            <ul className="scrollbar-none flex snap-x snap-mandatory gap-4 overflow-x-auto scroll-px-4 px-4 pt-8 sm:gap-6 sm:scroll-px-6 sm:px-6 lg:grid lg:grid-cols-4 lg:gap-y-10 lg:overflow-visible lg:px-0">
+              {newIn.map((product, index) => (
+                <li key={product.id} className="flex w-[62%] shrink-0 snap-start min-[480px]:w-[42%] md:w-[30%] lg:w-auto">
+                  <ProductCard product={product} priority={index < 4} />
+                </li>
+              ))}
+            </ul>
+          </div>
+        </section>
+      ) : null}
+
       {tiles.length > 0 ? (
-        <section aria-labelledby="categories-heading" className="py-16 sm:py-24">
+        <section aria-labelledby="categories-heading" className={newIn.length > 0 ? "pb-16 sm:pb-24" : "py-16 sm:py-24"}>
           <Container className="flex flex-col gap-8">
             <SectionHeading id="categories-heading" eyebrow="Browse" title="Shop by category" action={{ href: "/products", label: "Shop all" }} />
             <ul className="grid grid-cols-2 gap-4 sm:gap-6 lg:grid-cols-3">
@@ -144,30 +168,6 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
               ))}
             </ul>
           </Container>
-        </section>
-      ) : null}
-
-      {newIn.length > 0 ? (
-        <section aria-labelledby="new-in-heading" className={tiles.length > 0 ? "pb-16 sm:pb-24" : "py-16 sm:py-24"}>
-          <Container className="flex flex-col gap-8">
-            <SectionHeading
-              id="new-in-heading"
-              eyebrow="Just added"
-              title="New in"
-              description="The latest additions to the catalogue."
-              action={{ href: "/products?sort=newest", label: "View all" }}
-            />
-          </Container>
-          {/* Horizontal rail on small screens, grid on large ones. */}
-          <div className="mx-auto w-full max-w-7xl lg:px-8">
-            <ul className="scrollbar-none flex snap-x snap-mandatory gap-4 overflow-x-auto scroll-px-4 px-4 pt-8 sm:gap-6 sm:scroll-px-6 sm:px-6 lg:grid lg:grid-cols-4 lg:gap-y-10 lg:overflow-visible lg:px-0">
-              {newIn.map((product, index) => (
-                <li key={product.id} className="flex w-[62%] shrink-0 snap-start min-[480px]:w-[42%] md:w-[30%] lg:w-auto">
-                  <ProductCard product={product} priority={tiles.length === 0 && index < 4} />
-                </li>
-              ))}
-            </ul>
-          </div>
         </section>
       ) : null}
 
