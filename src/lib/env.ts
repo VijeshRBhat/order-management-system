@@ -10,7 +10,8 @@ const serverEnvSchema = z.object({
   NEXT_PUBLIC_SUPABASE_URL: z.url(),
   NEXT_PUBLIC_SUPABASE_ANON_KEY: z.string().min(1),
   SUPABASE_SERVICE_ROLE_KEY: z.string().min(1),
-  STRIPE_SECRET_KEY: z.string().startsWith("sk_"),
+  // Standard (sk_) or restricted (rk_ / rkcs_, e.g. claimable sandbox) secret keys.
+  STRIPE_SECRET_KEY: z.string().regex(/^(sk|rk|rkcs)_(test|live)_/),
   STRIPE_WEBHOOK_SECRET: z.string().startsWith("whsec_"),
   NEXT_PUBLIC_SITE_URL: z.url(),
   CRON_SECRET: z.string().min(16),
