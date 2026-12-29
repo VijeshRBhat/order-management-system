@@ -20,7 +20,7 @@ export function NewProductImageField({ error }: { error?: string }) {
 
   function onChange(event: ChangeEvent<HTMLInputElement>): void {
     const file = event.currentTarget.files?.[0];
-    setPreview(file ? { name: file.name, url: URL.createObjectURL(file) } : null);
+    setPreview(file && file.type.startsWith("image/") ? { name: file.name, url: URL.createObjectURL(file) } : null);
   }
 
   return (
