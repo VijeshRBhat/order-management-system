@@ -37,9 +37,9 @@ export default async function EditProductPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ created?: string }>;
+  searchParams: Promise<{ created?: string; image?: string }>;
 }) {
-  const [{ id }, { created }] = await Promise.all([params, searchParams]);
+  const [{ id }, { created, image }] = await Promise.all([params, searchParams]);
   const { supabase } = await requireAdminPage(`/products/${id}`);
   if (!isId(id)) notFound();
 
@@ -75,7 +75,7 @@ export default async function EditProductPage({
             className="flex items-center gap-2 rounded-xl border border-success/30 bg-success/10 px-4 py-3 text-sm text-success-foreground"
           >
             <CheckCircle2 aria-hidden="true" className="size-4 shrink-0" />
-            Product created.
+            {image === "failed" ? "Product created, but the image could not be uploaded. Please try again below." : "Product created."}
           </p>
           <ToastOnMount message="Product created." />
         </>

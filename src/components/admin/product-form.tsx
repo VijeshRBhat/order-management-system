@@ -2,6 +2,7 @@
 
 import { FormAlert, SubmitButton, TextAreaField, TextField, fieldError } from "@/components/forms/form-controls";
 import { AdminCard } from "@/components/admin/admin-card";
+import { NewProductImageField } from "@/components/admin/new-product-image-field";
 import { SwitchCheckbox } from "@/components/admin/switch-checkbox";
 import { useActionForm, type FormAction } from "@/components/admin/use-action-form";
 
@@ -136,6 +137,11 @@ export function ProductForm({
         </div>
       </AdminCard>
       {isNew ? (
+        <AdminCard title="Image" description="Shown on the storefront product card and page.">
+          <NewProductImageField error={fieldError(result, "image")} />
+        </AdminCard>
+      ) : null}
+      {isNew ? (
         <AdminCard title="Visibility" description="Hidden products cannot be ordered.">
           <div className="p-5">
             <SwitchCheckbox
@@ -149,9 +155,6 @@ export function ProductForm({
         </AdminCard>
       ) : null}
       <div className="flex flex-col-reverse items-stretch justify-end gap-3 sm:flex-row sm:items-center">
-        {isNew ? (
-          <p className="text-sm text-muted-foreground sm:mr-auto">You can add an image once the product is created.</p>
-        ) : null}
         <SubmitButton pending={pending} label={isNew ? "Create product" : "Save changes"} pendingLabel="Saving…" />
       </div>
     </form>
