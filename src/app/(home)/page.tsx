@@ -1,4 +1,4 @@
-import { ArrowRight, PackageCheck, ShieldAlert, ShieldCheck, Timer } from "lucide-react";
+import { ArrowRight, ShieldAlert } from "lucide-react";
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
@@ -19,24 +19,6 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
   title: { absolute: "FastCart — everyday essentials, delivered fast" },
 };
-
-const FEATURES = [
-  {
-    icon: ShieldCheck,
-    title: "Secure Stripe checkout",
-    body: "Card details go straight to Stripe and never touch our servers.",
-  },
-  {
-    icon: Timer,
-    title: "Live stock",
-    body: "Availability is read at request time and reserved when you check out.",
-  },
-  {
-    icon: PackageCheck,
-    title: "Order tracking",
-    body: "Follow every order from payment through to fulfilment in your account.",
-  },
-] as const;
 
 const HERO_IMAGE_SIZES = "100vw";
 
@@ -189,22 +171,6 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
         </section>
       ) : null}
 
-      <section aria-labelledby="features-heading" className="border-y bg-surface/60">
-        <Container className="py-14 sm:py-16">
-          <h2 id="features-heading" className="sr-only">
-            How this store works
-          </h2>
-          <ul className="grid gap-10 sm:grid-cols-3 sm:gap-8">
-            {FEATURES.map(({ icon: Icon, title, body }) => (
-              <li key={title} className="flex flex-col gap-3">
-                <Icon aria-hidden="true" className="size-6" strokeWidth={1.5} />
-                <p className="font-medium">{title}</p>
-                <p className="text-sm text-pretty text-muted-foreground">{body}</p>
-              </li>
-            ))}
-          </ul>
-        </Container>
-      </section>
     </>
   );
 }

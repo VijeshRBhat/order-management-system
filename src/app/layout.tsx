@@ -77,11 +77,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
           <main id="main-content" tabIndex={-1} className="flex-1 focus:outline-none">
             {children}
           </main>
-          <SiteFooter
-            account={user ? { isAdmin: user.role === "admin" } : null}
-            categories={categories}
-            adminUrl={adminUrl}
-          />
+          <SiteFooter />
         </Providers>
       </body>
     </html>
