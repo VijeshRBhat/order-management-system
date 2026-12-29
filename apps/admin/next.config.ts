@@ -8,12 +8,16 @@ import type { NextConfig } from "next";
  * directory.
  */
 
+// "View storefront" POSTs to /storefront-handoff, which redirects to the storefront's
+// /auth/confirm; form-action applies to that redirect, so the storefront origin is allowed.
+const storefrontOrigin = new URL(process.env.NEXT_PUBLIC_STOREFRONT_URL || "https://vijesh-order-management.vercel.app").origin;
+
 /** Same baseline hardening as the storefront, plus "never index this console". */
 const securityHeaders = [
   // Forbid framing (clickjacking). frame-ancestors supersedes X-Frame-Options; send both for older browsers.
   {
     key: "Content-Security-Policy",
-    value: "frame-ancestors 'none'; base-uri 'self'; form-action 'self'",
+    value: `frame-ancestors 'none'; base-uri 'self'; form-action 'self' ${storefrontOrigin}`,
   },
   { key: "X-Frame-Options", value: "DENY" },
   { key: "X-Content-Type-Options", value: "nosniff" },
