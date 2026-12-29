@@ -7,10 +7,8 @@ Reservation is an **immediate decrement** of `inventory.on_hand` inside one data
 
 `create_order` (`SECURITY DEFINER`, one transaction):
 
-1. Validates the payload: an array of at most 20 lines, UUID ids, integer quantities 1–100.
-   Duplicate lines are merged.
-2. Takes a per-user advisory lock and enforces a cap of 3 unpaid orders, so one account cannot hold
-   all the stock by abandoning checkouts.
+1. Validates the payload (≤ 20 lines, UUID ids, quantities 1–100) and merges duplicate lines.
+2. Takes a per-user advisory lock and caps unpaid orders at 3, so one account cannot hoard stock.
 3. Runs `SELECT … FOR UPDATE` on each inventory row, **in `product_id` order** so that overlapping
    carts cannot deadlock. While the lock is held it checks that the product is active and that
    `on_hand >= quantity`, and prices the line from `products.price_minor`.
@@ -22,38 +20,32 @@ READ COMMITTED re-reads the row for the second buyer, who then sees `on_hand = 0
 `insufficient_stock` back, with a JSON detail of how many are left. `CHECK (on_hand >= 0)` is a
 backstop. The client sends only ids and quantities; no client-submitted price or total is ever read.
 
-**Release.** Only `_transition_order(…, 'cancelled')` returns stock. It locks the order row, so two
-concurrent cancellations run one after the other and the second is a no-op. Stock cannot be released
-twice. Cancellation is triggered by:
+**Release.** Only `_transition_order(…, 'cancelled')` returns stock. It locks the order row, so a
+concurrent second cancellation is a no-op and stock is never released twice. Triggers:
 
 - `checkout.session.expired`. The session lives 31 minutes, Stripe's minimum; the database holds
   the reservation for 35.
 - `payment_intent.payment_failed`. A declined card does not end a Checkout session, because the
   customer can retry. The handler therefore expires the session first. If Stripe reports it
   already complete because the retry succeeded, the order is left alone.
-- A checkout failure after the order exists: Stripe session creation fails, or attaching its id
-  does.
-- The customer cancelling from Stripe, an admin cancel, or the daily safety-net cron. Each expires
-  the Stripe session first, so nobody can pay for an order that has released its stock.
+- A failed Stripe session creation, a customer or admin cancel, or the daily safety-net cron. Each
+  expires the Stripe session first, so nobody can pay for an order whose stock was released.
 
 ## Webhook idempotency
 
 1. **Event-id ledger.** `apply_stripe_event()` inserts the event id into `stripe_events` with
    `ON CONFLICT DO NOTHING`. It does this **in the same transaction** as the order transition.
-   - A replayed event returns `duplicate`.
-   - When the same event arrives twice at once, the copies serialise on the primary key.
-   - If processing fails, the ledger insert rolls back with everything else and the endpoint
-     returns 500, so Stripe's retry starts clean. An event is never marked processed without
-     having been applied.
+   - A replayed event returns `duplicate`; simultaneous copies serialise on the primary key.
+   - If processing fails, the ledger insert rolls back too and the endpoint returns 500, so
+     Stripe's retry starts clean.
    - `is_stripe_event_processed()` is checked before Stripe-side side effects, so a replay does
      not repeat them.
 2. **State-machine idempotency.** `checkout.session.completed` and `payment_intent.succeeded` carry
    the same signal; moving an order to the status it already has is a `noop`.
 
-`mark_paid` checks that the amount and currency match the order. Adaptive Pricing is disabled, so
-the customer always pays in the order's currency. If a payment cannot be applied, because the
-amount is wrong or the order was already cancelled, it is recorded as `conflict`, logged and
-**refunded automatically**.
+`mark_paid` checks amount and currency against the order (Adaptive Pricing is disabled). A payment
+that cannot be applied, such as a wrong amount or an already-cancelled order, is recorded as
+`conflict`, logged and **refunded automatically**.
 
 The webhook is the only path to `paid` and `refunded`. The success page only reads status, and the
 admin RPC refuses both states.
@@ -85,9 +77,8 @@ only.
 | profiles | — | own row; may update `display_name` only | all rows |
 | stripe_events | — | — | read |
 
-Customers cannot read `inventory`, but the storefront still has to show availability.
-`get_storefront_products()` is a narrow read model that returns active products with their
-available count.
+Customers cannot read `inventory`; `get_storefront_products()` is a narrow read model returning
+active products with their available count.
 
 **The tricky one: `profiles`.**
 
@@ -98,19 +89,15 @@ available count.
   `role = 'admin'`. A **column grant** does: `GRANT UPDATE (display_name)`.
 - The sign-up trigger always inserts `customer` and never trusts user metadata.
 
-Admin access is checked in three independent places:
-
-- every admin page calls `requireAdminPage()`;
-- every admin server action calls `requireAdmin()`;
-- every RPC re-checks `is_admin()` in the database.
-
-Middleware only does an early redirect.
+Admin access is checked three times: `requireAdminPage()` on every admin page, `requireAdmin()` in
+every admin server action, and `is_admin()` inside every RPC. Middleware only does an early
+redirect.
 
 ## What I'd do differently with more time
 
-- **True concurrency tests.** PGlite runs on a single connection, so the last-unit case is only
-  tested sequentially, and the presence of `FOR UPDATE` is asserted from the function source. I
-  would add a test against Supabase local that fires N parallel `create_order` calls.
+- **Concurrency tests in CI.** PGlite has one connection, so `test:db` is sequential.
+  `npm run race-test` fires parallel `create_order` calls at a real project; I would run it in CI
+  against Supabase local.
 - **Expiry inside the database.** I would use `pg_cron` instead of a daily Vercel cron; the Hobby
   plan only allows daily jobs.
 - **Partial refunds and optional restock on refund.** Today stock is restored manually, with a
@@ -120,8 +107,8 @@ Middleware only does an early redirect.
 ## Cut for time
 
 - **Guest checkout.** An account is required, which keeps "My orders" and order ownership simple.
-- **Server-side cart.** The cart is kept in `localStorage`, so it survives reloads but not a change
-  of device.
+- **Server-side cart.** The cart lives in `localStorage` (cleared on sign-out), so it survives
+  reloads but not a change of device.
 - **Out of scope per the brief.** Email, shipping, tax and multi-currency are not handled;
   everything is priced in GBP.
 - **Global stock-movement search.** The movement log is shown per product only.
