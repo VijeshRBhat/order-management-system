@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, unstable_rethrow } from "next/navigation";
 import { Suspense } from "react";
-import { CreditCard, PackageCheck, RotateCcw } from "lucide-react";
 import { AddToCartForm } from "@/components/cart/add-to-cart-form";
 import { getSessionUser } from "@/lib/auth/session";
 import { startCheckoutAction } from "@/app/checkout/actions";
@@ -108,12 +107,6 @@ function detailSections(product: StorefrontProduct): DetailSection[] {
     },
   ];
 }
-
-const HIGHLIGHTS = [
-  { icon: CreditCard, text: "Secure payment by Stripe" },
-  { icon: PackageCheck, text: "Stock reserved while you pay" },
-  { icon: RotateCcw, text: "Cancel unpaid orders any time" },
-] as const;
 
 /** "You may also like": other products from the same category. */
 async function RelatedProducts({ product }: { product: StorefrontProduct }) {
@@ -234,15 +227,6 @@ export default async function ProductPage({ params }: PageProps) {
               signedIn={user !== null}
               buyNow={startCheckoutAction}
             />
-
-            <ul className="flex flex-col gap-2.5 rounded-md bg-muted/60 p-4 text-sm">
-              {HIGHLIGHTS.map(({ icon: Icon, text }) => (
-                <li key={text} className="flex items-center gap-2.5">
-                  <Icon aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
-                  {text}
-                </li>
-              ))}
-            </ul>
 
             <p className="text-xs text-muted-foreground">
               SKU <span className="font-mono">{product.sku}</span>
