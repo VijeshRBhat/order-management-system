@@ -1,6 +1,8 @@
 "use client";
 
+import { Minus, Plus } from "lucide-react";
 import { useId } from "react";
+import { cn } from "@/lib/utils";
 
 /**
  * Accessible quantity selector: a labelled number input with − / + buttons.
@@ -30,22 +32,31 @@ export function QuantityInput({
   const id = useId();
   const clamp = (n: number) => Math.min(Math.max(Math.trunc(n), min), Math.max(max, min));
   const buttonClass =
-    "h-9 w-9 rounded-md border border-zinc-300 text-lg leading-none text-zinc-900 hover:bg-zinc-100 disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900";
+    "inline-flex size-9 items-center justify-center text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:pointer-events-none disabled:opacity-40 focus-visible:z-10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 
   return (
-    <div className="flex flex-col gap-1">
-      <label htmlFor={id} className={hideLabel ? "sr-only" : "text-sm font-medium text-zinc-800"}>
+    <div className="flex flex-col gap-1.5">
+      <label
+        htmlFor={id}
+        className={hideLabel ? "sr-only" : "text-sm font-medium text-foreground"}
+      >
         {label}
       </label>
-      <div className="flex items-center gap-1">
+      <div
+        className={cn(
+          "inline-flex w-fit items-center overflow-hidden rounded-full border border-input bg-background shadow-xs transition-colors",
+          invalid && "border-destructive ring-3 ring-destructive/15",
+          disabled && "opacity-60",
+        )}
+      >
         <button
           type="button"
-          className={buttonClass}
+          className={cn(buttonClass, "rounded-l-full")}
           onClick={() => onChange(clamp(value - 1))}
           disabled={disabled || value <= min}
           aria-label={`Decrease ${label.toLowerCase()}`}
         >
-          −
+          <Minus className="size-3.5" aria-hidden="true" />
         </button>
         <input
           id={id}
@@ -62,16 +73,16 @@ export function QuantityInput({
             const parsed = Number.parseInt(event.target.value, 10);
             onChange(Number.isNaN(parsed) ? min : clamp(parsed));
           }}
-          className="h-9 w-16 rounded-md border border-zinc-300 text-center text-sm text-zinc-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900 aria-invalid:border-red-600 disabled:bg-zinc-100"
+          className="h-9 w-12 [appearance:textfield] border-x border-input bg-transparent text-center text-sm font-medium tabular-nums text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset disabled:cursor-not-allowed [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
         />
         <button
           type="button"
-          className={buttonClass}
+          className={cn(buttonClass, "rounded-r-full")}
           onClick={() => onChange(clamp(value + 1))}
           disabled={disabled || value >= max}
           aria-label={`Increase ${label.toLowerCase()}`}
         >
-          +
+          <Plus className="size-3.5" aria-hidden="true" />
         </button>
       </div>
     </div>

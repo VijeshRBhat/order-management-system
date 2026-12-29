@@ -77,6 +77,30 @@ export class AdminProductRepository {
     return products.data.map((row) => this.toProduct(row, onHandById.get(row.id) ?? 0));
   }
 
+  /** Active products with at most `threshold` units on hand, lowest stock first. */
+  async listLowStock(threshold: number): Promise<AdminProduct[]> {
+    const inventory = await this.client
+      .from("inventory")
+      .select("product_id, on_hand")
+      .lte("on_hand", threshold)
+      .order("on_hand")
+      .order("product_id");
+    if (inventory.error) throw fromPostgrestError(inventory.error, "admin low stock inventory");
+    if (inventory.data.length === 0) return [];
+
+    const onHandById = new Map(inventory.data.map((row) => [row.product_id, row.on_hand]));
+    const products = await this.client
+      .from("products")
+      .select(PRODUCT_COLUMNS)
+      .in("id", [...onHandById.keys()])
+      .eq("active", true);
+    if (products.error) throw fromPostgrestError(products.error, "admin low stock products");
+
+    return products.data
+      .map((row) => this.toProduct(row, onHandById.get(row.id) ?? 0))
+      .sort((a, b) => a.onHand - b.onHand || a.name.localeCompare(b.name));
+  }
+
   async findById(id: string): Promise<AdminProduct | null> {
     const [product, inventory] = await Promise.all([
       this.client.from("products").select(PRODUCT_COLUMNS).eq("id", id).maybeSingle(),

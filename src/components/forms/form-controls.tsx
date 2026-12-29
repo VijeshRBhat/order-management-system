@@ -1,8 +1,14 @@
+import { AlertCircle, CheckCircle2, Loader2 } from "lucide-react";
 import type { ReactNode } from "react";
+import { PasswordInput } from "@/components/forms/password-input";
+import { buttonVariants } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
 import type { ActionResult } from "@/lib/action-result";
+import { cn } from "@/lib/utils";
 
-const CONTROL_CLASS =
-  "block w-full rounded-md border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-900 shadow-sm placeholder:text-zinc-400 focus-visible:border-zinc-900 focus-visible:ring-2 focus-visible:ring-zinc-900 focus-visible:outline-none aria-invalid:border-red-600";
+const CONTROL_CLASS = "h-10 rounded-xl bg-background px-3 shadow-xs dark:bg-input/30";
 
 interface FieldProps {
   id: string;
@@ -28,16 +34,26 @@ function describedBy(id: string, hint?: string, error?: string): string | undefi
   return [hint ? `${id}-hint` : null, error ? `${id}-error` : null].filter(Boolean).join(" ") || undefined;
 }
 
+function FieldLabel({ id, label, required }: { id: string; label: string; required: boolean }) {
+  return (
+    <Label htmlFor={id} className="gap-1 text-foreground">
+      {label}
+      {required ? <span className="text-xs font-normal text-muted-foreground">(required)</span> : null}
+    </Label>
+  );
+}
+
 function FieldMessages({ id, hint, error }: { id: string; hint?: string; error?: string }) {
   return (
     <>
       {hint ? (
-        <p id={`${id}-hint`} className="text-xs text-zinc-600">
+        <p id={`${id}-hint`} className="text-xs text-muted-foreground">
           {hint}
         </p>
       ) : null}
       {error ? (
-        <p id={`${id}-error`} className="text-sm text-red-700">
+        <p id={`${id}-error`} className="flex items-start gap-1.5 text-sm text-destructive animate-fade-up">
+          <AlertCircle className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
           {error}
         </p>
       ) : null}
@@ -56,22 +72,20 @@ export function TextField({
   type = "text",
   ...rest
 }: TextFieldProps) {
+  const controlProps = {
+    id,
+    name,
+    required,
+    "aria-invalid": error ? true : undefined,
+    "aria-describedby": describedBy(id, hint, error),
+    className: CONTROL_CLASS,
+    ...rest,
+  };
+
   return (
-    <div className="space-y-1">
-      <label htmlFor={id} className="block text-sm font-medium text-zinc-800">
-        {label}
-        {required ? <span className="text-zinc-500"> (required)</span> : null}
-      </label>
-      <input
-        id={id}
-        name={name}
-        type={type}
-        required={required}
-        aria-invalid={error ? true : undefined}
-        aria-describedby={describedBy(id, hint, error)}
-        className={CONTROL_CLASS}
-        {...rest}
-      />
+    <div className="space-y-2">
+      <FieldLabel id={id} label={label} required={required} />
+      {type === "password" ? <PasswordInput {...controlProps} /> : <Input type={type} {...controlProps} />}
       <FieldMessages id={id} hint={hint} error={error} />
     </div>
   );
@@ -80,19 +94,16 @@ export function TextField({
 /** Labelled multi-line input. */
 export function TextAreaField({ id, name, label, hint, error, required = false, ...rest }: FieldProps) {
   return (
-    <div className="space-y-1">
-      <label htmlFor={id} className="block text-sm font-medium text-zinc-800">
-        {label}
-        {required ? <span className="text-zinc-500"> (required)</span> : null}
-      </label>
-      <textarea
+    <div className="space-y-2">
+      <FieldLabel id={id} label={label} required={required} />
+      <Textarea
         id={id}
         name={name}
         rows={4}
         required={required}
         aria-invalid={error ? true : undefined}
         aria-describedby={describedBy(id, hint, error)}
-        className={CONTROL_CLASS}
+        className="min-h-24 rounded-xl bg-background px-3 shadow-xs dark:bg-input/30"
         {...rest}
       />
       <FieldMessages id={id} hint={hint} error={error} />
@@ -102,14 +113,21 @@ export function TextAreaField({ id, name, label, hint, error, required = false, 
 
 /** Form-level message: errors as an alert, success as a polite status. */
 export function FormMessage({ tone, children }: { tone: "error" | "success"; children: ReactNode }) {
-  return tone === "error" ? (
-    <p role="alert" className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">
-      {children}
-    </p>
-  ) : (
-    <p role="status" className="rounded-md border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-900">
-      {children}
-    </p>
+  const Icon = tone === "error" ? AlertCircle : CheckCircle2;
+
+  return (
+    <div
+      role={tone === "error" ? "alert" : "status"}
+      className={cn(
+        "flex items-start gap-2.5 rounded-xl border px-3.5 py-3 text-sm animate-fade-up",
+        tone === "error"
+          ? "border-destructive/25 bg-destructive/8 text-destructive"
+          : "border-success/30 bg-success/10 text-success-foreground",
+      )}
+    >
+      <Icon className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+      <div className="min-w-0 leading-relaxed">{children}</div>
+    </div>
   );
 }
 
@@ -127,13 +145,16 @@ export function FormAlert({
 }
 
 const BUTTON_VARIANTS = {
-  primary: "bg-zinc-900 text-white hover:bg-zinc-700 focus-visible:ring-zinc-900",
-  secondary: "border border-zinc-300 bg-white text-zinc-900 hover:bg-zinc-50 focus-visible:ring-zinc-900",
-  danger: "bg-red-700 text-white hover:bg-red-600 focus-visible:ring-red-700",
+  primary: "default",
+  secondary: "outline",
+  danger: "destructive",
 } as const;
 
-export function buttonClass(variant: keyof typeof BUTTON_VARIANTS = "primary"): string {
-  return `inline-flex items-center justify-center rounded-md px-4 py-2 text-sm font-medium focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-60 ${BUTTON_VARIANTS[variant]}`;
+type ButtonVariant = keyof typeof BUTTON_VARIANTS;
+
+/** Class names for links/buttons that should look like buttons (maps onto shadcn `buttonVariants`). */
+export function buttonClass(variant: ButtonVariant = "primary"): string {
+  return cn(buttonVariants({ variant: BUTTON_VARIANTS[variant], size: "lg" }), "h-10 rounded-xl px-4 shadow-xs");
 }
 
 export function SubmitButton({
@@ -146,15 +167,12 @@ export function SubmitButton({
   pending: boolean;
   label: string;
   pendingLabel: string;
-  variant?: keyof typeof BUTTON_VARIANTS;
+  variant?: ButtonVariant;
   fullWidth?: boolean;
 }) {
   return (
-    <button
-      type="submit"
-      disabled={pending}
-      className={fullWidth ? `${buttonClass(variant)} w-full` : buttonClass(variant)}
-    >
+    <button type="submit" disabled={pending} className={cn(buttonClass(variant), fullWidth && "w-full")}>
+      {pending ? <Loader2 className="animate-spin" aria-hidden="true" /> : null}
       {pending ? pendingLabel : label}
     </button>
   );

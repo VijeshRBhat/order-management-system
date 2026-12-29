@@ -16,7 +16,7 @@ export function ForgotPasswordForm({ action }: { action: AuthFormAction }) {
   if (state.status === "success") return <FormStatus state={state} />;
 
   return (
-    <form action={formAction} className="space-y-4" noValidate>
+    <form action={formAction} className="space-y-5" noValidate>
       <FormStatus state={state} />
       <TextField
         id="field-email"

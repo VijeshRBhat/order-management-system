@@ -1,20 +1,25 @@
 import type { OrderStatus } from "@/lib/database.types";
 import { ORDER_STATUS_LABELS } from "@/domain/order-status";
+import { Badge } from "@/components/ui/badge";
+import { cn } from "@/lib/utils";
 
-const STYLES: Record<OrderStatus, string> = {
-  pending_payment: "bg-amber-100 text-amber-900 ring-amber-300",
-  paid: "bg-emerald-100 text-emerald-900 ring-emerald-300",
-  fulfilled: "bg-sky-100 text-sky-900 ring-sky-300",
-  cancelled: "bg-zinc-100 text-zinc-800 ring-zinc-300",
-  refunded: "bg-violet-100 text-violet-900 ring-violet-300",
+const STYLES: Record<OrderStatus, { badge: string; dot: string }> = {
+  pending_payment: {
+    badge: "bg-warning/15 text-warning-foreground border-warning/30",
+    dot: "bg-warning",
+  },
+  paid: { badge: "bg-success/12 text-success-foreground border-success/30", dot: "bg-success" },
+  fulfilled: { badge: "bg-info/12 text-info-foreground border-info/30", dot: "bg-info" },
+  cancelled: { badge: "bg-muted text-muted-foreground border-border", dot: "bg-muted-foreground/60" },
+  refunded: { badge: "bg-brand/10 text-brand border-brand/25", dot: "bg-brand" },
 };
 
 export function StatusBadge({ status }: { status: OrderStatus }) {
+  const style = STYLES[status];
   return (
-    <span
-      className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ring-1 ring-inset ${STYLES[status]}`}
-    >
+    <Badge variant="outline" className={cn("h-6 gap-1.5 px-2.5", style.badge)}>
+      <span aria-hidden="true" className={cn("size-1.5 rounded-full", style.dot)} />
       {ORDER_STATUS_LABELS[status]}
-    </span>
+    </Badge>
   );
 }

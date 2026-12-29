@@ -1,6 +1,9 @@
 import type { Metadata } from "next";
+import { ArrowLeft } from "lucide-react";
+import Link from "next/link";
 import { isId } from "@/domain/ids";
 import { CartView } from "@/components/cart/cart-view";
+import { Container } from "@/components/layout/container";
 import { getSessionUser } from "@/lib/auth/session";
 import type { CartActions } from "@/components/cart/cart-actions";
 import { abandonCheckoutAction, startCheckoutAction } from "../checkout/actions";
@@ -25,11 +28,26 @@ export default async function CartPage({ searchParams }: PageProps) {
       : null;
 
   return (
-    <section aria-labelledby="cart-heading" className="flex flex-col gap-6">
-      <h1 id="cart-heading" className="text-2xl font-semibold text-zinc-900">
-        Your cart
-      </h1>
-      <CartView signedIn={user !== null} abandonedOrderId={abandonedOrderId} actions={CART_ACTIONS} />
-    </section>
+    <Container className="py-10 sm:py-14">
+      <section aria-labelledby="cart-heading" className="flex flex-col gap-8">
+        <header className="flex flex-col gap-3 animate-fade-up">
+          <Link
+            href="/"
+            className="inline-flex w-fit items-center gap-1.5 rounded-sm text-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <ArrowLeft className="size-4" aria-hidden="true" />
+            Continue shopping
+          </Link>
+          <h1 id="cart-heading" className="text-3xl font-semibold tracking-tight sm:text-4xl">
+            Your cart
+          </h1>
+        </header>
+        <CartView
+          signedIn={user !== null}
+          abandonedOrderId={abandonedOrderId}
+          actions={CART_ACTIONS}
+        />
+      </section>
+    </Container>
   );
 }

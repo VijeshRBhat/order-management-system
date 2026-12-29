@@ -1,12 +1,21 @@
 import Link from "next/link";
 import { CartLink } from "@/components/cart/cart-link";
+import type { MiniCartActions } from "@/components/cart/mini-cart";
+import { buttonClass } from "@/components/forms/form-controls";
+import { Container } from "@/components/layout/container";
+import { Logo } from "@/components/layout/logo";
+import { MobileNav, type NavItem } from "@/components/layout/mobile-nav";
 import { NavLink } from "@/components/layout/nav-link";
-import { SignOutButton } from "@/components/layout/sign-out-button";
+import { ThemeToggle } from "@/components/layout/theme-toggle";
+import { UserMenu } from "@/components/layout/user-menu";
 import type { SessionUser } from "@/lib/auth/session";
+import { cn } from "@/lib/utils";
 
 interface SiteHeaderProps {
   user: SessionUser | null;
   signOutAction: () => Promise<void>;
+  /** Server actions for the header mini-cart, injected by the root layout. */
+  cartActions?: MiniCartActions;
 }
 
 /**
@@ -14,36 +23,42 @@ interface SiteHeaderProps {
  * Admin link is not access control — admin pages and actions verify the role
  * server-side.
  */
-export function SiteHeader({ user, signOutAction }: SiteHeaderProps) {
+export function SiteHeader({ user, signOutAction, cartActions }: SiteHeaderProps) {
+  const items: NavItem[] = [
+    { href: "/", label: "Shop", matchNested: false },
+    ...(user ? [{ href: "/orders", label: "My orders" }] : []),
+    ...(user?.role === "admin" ? [{ href: "/admin", label: "Admin" }] : []),
+  ];
+
   return (
-    <header className="border-b border-zinc-200 bg-white">
-      <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
-        <Link
-          href="/"
-          className="rounded-md text-lg font-semibold text-zinc-900 focus-visible:ring-2 focus-visible:ring-zinc-900 focus-visible:outline-none"
-        >
-          Order Management System
-        </Link>
-        <nav aria-label="Main" className="flex flex-wrap items-center gap-1">
-          <NavLink href="/" matchNested={false}>
-            Products
-          </NavLink>
-          {user ? <NavLink href="/orders">My orders</NavLink> : null}
-          {user?.role === "admin" ? <NavLink href="/admin">Admin</NavLink> : null}
-          <CartLink />
-          {user ? (
-            <>
-              <span className="hidden px-2 text-sm text-zinc-500 sm:inline">
-                <span className="sr-only">Signed in as </span>
-                {user.displayName ?? user.email}
-              </span>
-              <SignOutButton action={signOutAction} />
-            </>
-          ) : (
-            <NavLink href="/sign-in">Sign in</NavLink>
-          )}
+    <header className="glass sticky top-0 z-40 border-b border-border/70">
+      <Container className="flex h-16 items-center gap-4">
+        <Logo />
+        <nav aria-label="Main" className="ml-4 hidden items-center gap-1 md:flex">
+          {items.map((item) => (
+            <NavLink key={item.href} href={item.href} matchNested={item.matchNested}>
+              {item.label}
+            </NavLink>
+          ))}
         </nav>
-      </div>
+        <div className="ml-auto flex items-center gap-1 sm:gap-1.5">
+          <ThemeToggle />
+          <CartLink actions={cartActions} signedIn={user !== null} />
+          {user ? (
+            <UserMenu
+              displayName={user.displayName}
+              email={user.email}
+              isAdmin={user.role === "admin"}
+              signOutAction={signOutAction}
+            />
+          ) : (
+            <Link href="/sign-in" className={cn(buttonClass("primary"), "ml-1 hidden h-9 sm:inline-flex")}>
+              Sign in
+            </Link>
+          )}
+          <MobileNav items={items} account={user ? (user.displayName ?? user.email) : null} signOutAction={signOutAction} />
+        </div>
+      </Container>
     </header>
   );
 }

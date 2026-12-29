@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
 import { z } from "zod";
 import { isId } from "@/domain/ids";
-import { isOrderStatus } from "@/domain/order-status";
+import { ORDER_STATUS_LABELS, isOrderStatus } from "@/domain/order-status";
 import { requireAdminPage } from "@/lib/auth/session";
 import { AdminOrderRepository } from "@/repositories/admin-order-repository";
 import { OrderFilters } from "@/components/admin/order-filters";
+import { PageHeader } from "@/components/admin/page-header";
 import { OrdersTable } from "@/components/admin/orders-table";
 import { Pagination } from "@/components/admin/pagination";
 
@@ -56,15 +57,19 @@ export default async function AdminOrdersPage({
 }) {
   const { supabase } = await requireAdminPage("/admin/orders");
   const filters = parseFilters(await searchParams);
-  const { orders, total } = filters.invalidQuery
-    ? { orders: [], total: 0 }
-    : await new AdminOrderRepository(supabase).list({
-        status: filters.status,
-        orderId: filters.orderId,
-        emailContains: filters.emailContains,
-        page: filters.page,
-        pageSize: PAGE_SIZE,
-      });
+  const repository = new AdminOrderRepository(supabase);
+  const [{ orders, total }, counts] = await Promise.all([
+    filters.invalidQuery
+      ? { orders: [], total: 0 }
+      : repository.list({
+          status: filters.status,
+          orderId: filters.orderId,
+          emailContains: filters.emailContains,
+          page: filters.page,
+          pageSize: PAGE_SIZE,
+        }),
+    repository.countByStatus(),
+  ]);
   const pageCount = Math.max(1, Math.ceil(total / PAGE_SIZE));
 
   const hrefFor = (page: number): string => {
@@ -77,18 +82,28 @@ export default async function AdminOrdersPage({
   };
 
   return (
-    <div className="space-y-6">
-      <h1 className="text-2xl font-semibold tracking-tight">Orders</h1>
-      <OrderFilters
-        status={filters.status}
-        query={filters.query}
-        invalidQuery={filters.invalidQuery}
-      />
-      <p className="text-sm text-zinc-700" role="status">
-        {total === 1 ? "1 order" : `${total} orders`}
-      </p>
-      <OrdersTable orders={orders} />
-      <Pagination page={filters.page} pageCount={pageCount} hrefFor={hrefFor} />
-    </div>
+    <>
+      <PageHeader title="Orders" description="Search, filter and manage every order placed in the store." />
+      <div className="animate-fade-up space-y-4" style={{ animationDelay: "80ms" }}>
+        <OrderFilters
+          status={filters.status}
+          query={filters.query}
+          invalidQuery={filters.invalidQuery}
+          counts={counts}
+        />
+        <div className="overflow-hidden rounded-2xl border bg-card shadow-soft">
+          <div className="flex items-center justify-between gap-3 border-b px-5 py-3">
+            <p className="text-sm text-muted-foreground" role="status">
+              <span className="font-medium text-foreground tabular-nums">{total}</span>{" "}
+              {total === 1 ? "order" : "orders"}
+              {filters.status ? <> · {ORDER_STATUS_LABELS[filters.status]}</> : null}
+              {filters.query && !filters.invalidQuery ? <> · matching &ldquo;{filters.query}&rdquo;</> : null}
+            </p>
+          </div>
+          <OrdersTable orders={orders} filtered={Boolean(filters.status || filters.query)} />
+        </div>
+        <Pagination page={filters.page} pageCount={pageCount} hrefFor={hrefFor} />
+      </div>
+    </>
   );
 }

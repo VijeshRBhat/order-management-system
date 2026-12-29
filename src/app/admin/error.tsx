@@ -12,8 +12,8 @@ export default function AdminError({
   return (
     <ErrorPanel
       title="This admin page failed to load"
-      homeHref="/admin/orders"
-      homeLabel="Back to orders"
+      homeHref="/admin"
+      homeLabel="Back to dashboard"
       digest={error.digest}
       onRetry={reset}
     />

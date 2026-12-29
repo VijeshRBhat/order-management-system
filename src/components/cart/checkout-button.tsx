@@ -1,9 +1,11 @@
 "use client";
 
+import { Loader2, Lock } from "lucide-react";
 import Link from "next/link";
 import { useState, useTransition } from "react";
 import type { CartLineInput } from "@/domain/types";
 import type { CartActions } from "@/components/cart/cart-actions";
+import { Button } from "@/components/ui/button";
 import type { DomainErrorCode } from "@/lib/errors";
 
 const STOCK_ERRORS: ReadonlySet<DomainErrorCode> = new Set([
@@ -51,32 +53,36 @@ export function CheckoutButton({
 
   return (
     <div className="flex flex-col gap-2">
-      <button
+      <Button
         type="button"
         onClick={onClick}
         disabled={disabled || busy}
         aria-busy={busy || undefined}
-        className="inline-flex h-11 items-center justify-center rounded-md bg-zinc-900 px-5 text-sm font-semibold text-white hover:bg-zinc-700 disabled:cursor-not-allowed disabled:bg-zinc-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900 focus-visible:ring-offset-2"
+        className="h-12 w-full rounded-xl bg-brand-gradient text-sm font-semibold text-brand-foreground shadow-soft transition-all hover:opacity-95 hover:shadow-lift"
       >
+        {busy ? (
+          <Loader2 className="animate-spin" aria-hidden="true" />
+        ) : (
+          <Lock aria-hidden="true" />
+        )}
         {redirecting ? "Redirecting to payment…" : pending ? "Reserving your items…" : "Checkout"}
-      </button>
+      </Button>
       {error ? (
-        <p role="alert" className="text-sm text-red-700">
+        <p
+          role="alert"
+          className="rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive [&_a]:font-medium [&_a]:underline [&_a]:underline-offset-4"
+        >
           {error.message}
           {error.code === "not_authenticated" ? (
             <>
               {" "}
-              <Link href="/sign-in?next=/cart" className="font-medium underline">
-                Sign in
-              </Link>
+              <Link href="/sign-in?next=/cart">Sign in</Link>
             </>
           ) : null}
           {error.code === "too_many_pending_orders" ? (
             <>
               {" "}
-              <Link href="/orders" className="font-medium underline">
-                View my orders
-              </Link>
+              <Link href="/orders">View my orders</Link>
             </>
           ) : null}
         </p>

@@ -19,7 +19,7 @@ export function SignInForm({ action, next }: SignInFormProps) {
   const [state, formAction, pending] = useActionState(action, INITIAL_AUTH_FORM_STATE);
 
   return (
-    <form action={formAction} className="space-y-4" noValidate>
+    <form action={formAction} className="space-y-5" noValidate>
       <FormStatus state={state} />
       <input type="hidden" name="next" value={next} />
       <TextField

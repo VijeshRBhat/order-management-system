@@ -34,7 +34,7 @@ supabase/migrations/**     Schema, RLS, and the SQL functions that own every ato
 - **Validation**: zod schemas at the boundary (form data / JSON) in the action or route file.
 - **Accessibility**: every input has a `<label>`; errors use `role="alert"`; interactive elements are
   real `<button>`/`<a>`; visible focus styles (Tailwind `focus-visible:` ring).
-- **Styling**: Tailwind only, no UI library. Keep it simple and consistent (zinc palette).
+- **Styling**: Tailwind v4 with shadcn/ui primitives (`src/components/ui`, Radix-based), `motion` for animation (always honouring reduced-motion), `next-themes` for light/dark, `sonner` for toasts and `lucide-react` icons. Use the theme tokens defined in `src/app/globals.css` (`bg-background`, `text-muted-foreground`, `bg-card`, …) rather than hard-coded palette colours. Pages wrap their content in `Container` (`src/components/layout/container.tsx`); the root layout does not constrain width.
 - **Components never import from `src/app`**: server actions are passed in as props by the page
   (e.g. `CartActions`, bound admin actions). Shared form primitives live in `src/components/forms`.
 - **Repositories by caller**: `CatalogRepository` / `CustomerOrderRepository` (user client),

@@ -1,5 +1,6 @@
 import "server-only";
 import type { PostgrestError } from "@supabase/supabase-js";
+import { ORDER_STATUSES } from "@/domain/order-status";
 import type { OrderDetail, OrderSummary } from "@/domain/types";
 import type {
   AdminRequestRefundResult,
@@ -37,6 +38,17 @@ export interface OrderListPage {
   orders: OrderSummary[];
   total: number;
 }
+
+export interface RevenueTotal {
+  currency: string;
+  totalMinor: number;
+}
+
+/** Statuses whose totals count as captured revenue (refunded and cancelled are excluded). */
+const REVENUE_STATUSES: OrderStatus[] = ["paid", "fulfilled"];
+
+/** Rows fetched per request when summing revenue (PostgREST caps responses at max-rows). */
+const REVENUE_BATCH = 1000;
 
 const SUMMARY_COLUMNS = "id, status, customer_email, total_minor, currency, created_at";
 
@@ -127,6 +139,52 @@ export class AdminOrderRepository {
         processedAt: row.processed_at,
       })),
     };
+  }
+
+  /** Number of orders in each status (one head-only count per status). */
+  async countByStatus(): Promise<Record<OrderStatus, number>> {
+    const counts = await Promise.all(
+      ORDER_STATUSES.map(async (status) => {
+        const { count, error } = await this.client
+          .from("orders")
+          .select("id", { count: "exact", head: true })
+          .eq("status", status);
+        if (error) throw fromPostgrestError(error, "admin orders count by status");
+        return [status, count ?? 0] as const;
+      }),
+    );
+    return Object.fromEntries(counts) as Record<OrderStatus, number>;
+  }
+
+  /** Orders placed at or after `since` (ISO timestamp), in any status. */
+  async countCreatedSince(since: string): Promise<number> {
+    const { count, error } = await this.client
+      .from("orders")
+      .select("id", { count: "exact", head: true })
+      .gte("created_at", since);
+    if (error) throw fromPostgrestError(error, "admin orders count since");
+    return count ?? 0;
+  }
+
+  /** Sum of paid and fulfilled order totals, per currency, largest first. */
+  async revenueByCurrency(): Promise<RevenueTotal[]> {
+    const totals = new Map<string, number>();
+    for (let from = 0; ; from += REVENUE_BATCH) {
+      const { data, error } = await this.client
+        .from("orders")
+        .select("total_minor, currency")
+        .in("status", REVENUE_STATUSES)
+        .order("id")
+        .range(from, from + REVENUE_BATCH - 1);
+      if (error) throw fromPostgrestError(error, "admin revenue");
+      for (const row of data) {
+        totals.set(row.currency, (totals.get(row.currency) ?? 0) + row.total_minor);
+      }
+      if (data.length < REVENUE_BATCH) break;
+    }
+    return [...totals]
+      .map(([currency, totalMinor]) => ({ currency, totalMinor }))
+      .sort((a, b) => b.totalMinor - a.totalMinor);
   }
 
   /** Transition via the state-machine RPC. Returns 'applied' or 'noop'. */

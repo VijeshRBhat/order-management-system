@@ -22,7 +22,7 @@ export function SignUpForm({ action, next, passwordMinLength }: SignUpFormProps)
   if (state.status === "success") return <FormStatus state={state} />;
 
   return (
-    <form action={formAction} className="space-y-4" noValidate>
+    <form action={formAction} className="space-y-5" noValidate>
       <FormStatus state={state} />
       <input type="hidden" name="next" value={next} />
       <TextField

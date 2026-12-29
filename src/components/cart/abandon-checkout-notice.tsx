@@ -1,8 +1,10 @@
 "use client";
 
+import { AlertCircle, Info, Loader2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import type { CartActions } from "@/components/cart/cart-actions";
+import { cn } from "@/lib/utils";
 
 type Notice = { tone: "info" | "error"; message: string };
 
@@ -44,23 +46,30 @@ export function AbandonCheckoutNotice({
     });
   }, [orderId, router, abandonCheckout]);
 
+  const base =
+    "flex items-start gap-3 rounded-2xl border px-4 py-3 text-sm shadow-soft animate-fade-up [&>svg]:mt-0.5 [&>svg]:size-4 [&>svg]:shrink-0";
+
   if (!notice) {
     return (
-      <p role="status" className="rounded-md bg-zinc-100 px-4 py-3 text-sm text-zinc-800">
+      <p role="status" className={cn(base, "border-border bg-card text-muted-foreground")}>
+        <Loader2 className="animate-spin" aria-hidden="true" />
         Cancelling your checkout…
       </p>
     );
   }
 
+  const isError = notice.tone === "error";
   return (
     <p
-      role={notice.tone === "error" ? "alert" : "status"}
-      className={
-        notice.tone === "error"
-          ? "rounded-md bg-red-50 px-4 py-3 text-sm text-red-800"
-          : "rounded-md bg-zinc-100 px-4 py-3 text-sm text-zinc-800"
-      }
+      role={isError ? "alert" : "status"}
+      className={cn(
+        base,
+        isError
+          ? "border-destructive/30 bg-destructive/10 text-destructive"
+          : "border-info/30 bg-info/10 text-info-foreground",
+      )}
     >
+      {isError ? <AlertCircle aria-hidden="true" /> : <Info aria-hidden="true" />}
       {notice.message}
     </p>
   );
