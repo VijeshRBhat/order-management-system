@@ -15,6 +15,7 @@ export default async function ConsoleLayout({ children }: { children: ReactNode 
   const { user } = await requireAdminPage("/");
   const nav: AdminNavProps = {
     email: user.email,
+    name: user.displayName,
     storefrontUrl: publicEnv.storefrontUrl,
     signOutAction: adminSignOutAction,
   };

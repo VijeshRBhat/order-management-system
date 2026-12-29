@@ -105,6 +105,8 @@ function NavLinks({ layoutGroup, onNavigate }: { layoutGroup: string; onNavigate
 export interface AdminNavProps {
   /** Email of the signed-in admin, shown above the sign-out button. */
   email: string;
+  /** Display name from the profile; the email is shown when it is not set. */
+  name?: string | null;
   /** Absolute URL of the storefront (a separate deployment and origin). */
   storefrontUrl: string;
   /** POST-only server action; sign-out is never a GET link. */
@@ -114,11 +116,11 @@ export interface AdminNavProps {
 const FOOTER_ITEM =
   "flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm text-muted-foreground transition-colors hover:bg-sidebar-accent/60 hover:text-sidebar-foreground";
 
-function AccountFooter({ email, storefrontUrl, signOutAction, onNavigate }: AdminNavProps & { onNavigate?: () => void }) {
+function AccountFooter({ email, name, storefrontUrl, signOutAction, onNavigate }: AdminNavProps & { onNavigate?: () => void }) {
   return (
     <div className="space-y-1">
       <p className="truncate px-3 pb-1 text-xs text-muted-foreground" title={email}>
-        Signed in as <span className="font-medium text-sidebar-foreground">{email}</span>
+        Signed in as <span className="font-medium text-sidebar-foreground">{name?.trim() || email}</span>
       </p>
       <a
         href={storefrontUrl}

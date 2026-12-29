@@ -17,7 +17,7 @@ async function main(): Promise<void> {
   const admin = await provisioner.ensureUser({
     email: env.SEED_ADMIN_EMAIL,
     password: env.SEED_ADMIN_PASSWORD,
-    displayName: "Demo Admin",
+    displayName: "Vijesh Bhat",
   });
   await provisioner.setRole(admin.id, "admin");
   report("admin", admin);
@@ -25,7 +25,7 @@ async function main(): Promise<void> {
   const customer = await provisioner.ensureUser({
     email: env.SEED_CUSTOMER_EMAIL,
     password: env.SEED_CUSTOMER_PASSWORD,
-    displayName: "Demo Customer",
+    displayName: "Vijesh (Customer)",
   });
   report("customer", customer);
 
