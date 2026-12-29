@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Container } from "@/components/layout/container";
 import { Logo } from "@/components/layout/logo";
-import { categoryHref, type NavCategory } from "@/components/layout/nav-types";
+import type { NavCategory } from "@/components/layout/nav-types";
 
 interface FooterLink {
   href: string;
@@ -20,62 +20,40 @@ interface SiteFooterProps {
 const LINK_CLASS =
   "rounded-sm text-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none";
 
-export function SiteFooter({ account, categories = [], adminUrl }: SiteFooterProps) {
-  const shopLinks: FooterLink[] = [
+export function SiteFooter({ account, adminUrl }: SiteFooterProps) {
+  const links: FooterLink[] = [
     { href: "/products", label: "Shop all" },
-    ...categories.map((category) => ({ href: categoryHref(category.slug), label: category.name })),
-  ];
-  const helpLinks: FooterLink[] = account
-    ? [
-        { href: "/orders", label: "My orders" },
-        { href: "/cart", label: "Cart" },
-        ...(account.isAdmin && adminUrl ? [{ href: adminUrl, label: "Admin dashboard", external: true }] : []),
-      ]
-    : [
-        { href: "/sign-in", label: "Sign in" },
-        { href: "/sign-up", label: "Create an account" },
-        { href: "/forgot-password", label: "Reset password" },
-        { href: "/cart", label: "Cart" },
-      ];
-  const columns = [
-    { title: "Shop", links: shopLinks },
-    { title: account ? "Your account" : "Help", links: helpLinks },
+    ...(account
+      ? [
+          { href: "/orders", label: "My orders" },
+          ...(account.isAdmin && adminUrl ? [{ href: adminUrl, label: "Admin", external: true }] : []),
+        ]
+      : [{ href: "/sign-in", label: "Sign in" }]),
+    { href: "/cart", label: "Cart" },
   ];
 
   return (
-    <footer className="mt-16 border-t bg-surface/60">
-      <Container className="py-8">
-        <div className="flex flex-col gap-6 md:flex-row md:items-start md:justify-between">
-          <div className="max-w-xs space-y-2">
-            <Logo />
-            <p className="text-sm text-muted-foreground">Everyday essentials, delivered fast.</p>
-          </div>
-          <div className="flex flex-wrap gap-x-12 gap-y-6">
-            {columns.map((column) => (
-              <nav key={column.title} aria-label={`Footer: ${column.title}`} className="space-y-2">
-                <h2 className="eyebrow text-foreground">{column.title}</h2>
-                <ul className="grid grid-cols-2 gap-x-6 gap-y-1.5">
-                  {column.links.map((link) => (
-                    <li key={link.href}>
-                      {link.external ? (
-                        <a href={link.href} rel="noopener" className={LINK_CLASS}>
-                          {link.label}
-                        </a>
-                      ) : (
-                        <Link href={link.href} className={LINK_CLASS}>
-                          {link.label}
-                        </Link>
-                      )}
-                    </li>
-                  ))}
-                </ul>
-              </nav>
+    <footer className="mt-12 border-t bg-surface/60">
+      <Container className="flex flex-col items-center gap-3 py-5 sm:flex-row sm:justify-between">
+        <Logo className="text-base" />
+        <nav aria-label="Footer">
+          <ul className="flex flex-wrap justify-center gap-x-5 gap-y-1">
+            {links.map((link) => (
+              <li key={link.href}>
+                {link.external ? (
+                  <a href={link.href} rel="noopener" className={LINK_CLASS}>
+                    {link.label}
+                  </a>
+                ) : (
+                  <Link href={link.href} className={LINK_CLASS}>
+                    {link.label}
+                  </Link>
+                )}
+              </li>
             ))}
-          </div>
-        </div>
-        <p className="mt-6 border-t pt-4 text-xs text-muted-foreground">
-          © {new Date().getFullYear()} FastCart. All rights reserved.
-        </p>
+          </ul>
+        </nav>
+        <p className="text-xs text-muted-foreground">© {new Date().getFullYear()} FastCart</p>
       </Container>
     </footer>
   );
