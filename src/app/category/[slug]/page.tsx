@@ -49,7 +49,7 @@ export default async function CategoryPage({ params, searchParams }: CategoryPag
       breadcrumbs={[{ label: "Home", href: "/" }, { label: "Shop all", href: "/products" }, { label: category.name }]}
       products={products}
       // The category is fixed by the path; ignore a stray ?category= param.
-      query={{ ...query, category: null }}
+      query={{ ...query, category: [] }}
       emptyState={
         <EmptyState icon={PackageOpen} title={`No ${category.name.toLowerCase()} in stock right now`} description="New products are added regularly.">
           <Link href="/products" className="text-sm font-medium underline underline-offset-4">

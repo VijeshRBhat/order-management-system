@@ -26,8 +26,10 @@ export type PriceBucket = (typeof PRICE_BUCKETS)[number]["value"];
 
 export interface ListingQuery {
   sort: SortKey;
-  category: string | null;
-  price: PriceBucket | null;
+  /** Selected category slugs (OR within the group); empty = all. */
+  category: string[];
+  /** Selected price buckets (OR within the group); empty = any price. */
+  price: PriceBucket[];
   inStock: boolean;
   /** 1-based page number. */
   page: number;
@@ -42,21 +44,34 @@ export function firstParam(value: string | string[] | undefined): string | undef
   return Array.isArray(value) ? value[0] : value;
 }
 
+/** Comma-separated and/or repeated params, e.g. ?category=bags,apparel or ?category=bags&category=apparel. */
+function listParam(value: string | string[] | undefined): string[] {
+  const values = Array.isArray(value) ? value : value ? [value] : [];
+  return values.flatMap((entry) => entry.split(",")).map((entry) => entry.trim()).filter(Boolean);
+}
+
+/** Toggle one value in a multi-select list. */
+export function toggled<T>(values: readonly T[], value: T): T[] {
+  return values.includes(value) ? values.filter((entry) => entry !== value) : [...values, value];
+}
+
 export function parseListingQuery(params: RawSearchParams): ListingQuery {
   const sort = firstParam(params.sort);
-  const price = firstParam(params.price);
-  const category = firstParam(params.category)?.trim();
+  const categories = listParam(params.category).filter((slug) => /^[a-z0-9-]{1,64}$/.test(slug));
+  const prices = listParam(params.price).filter((value): value is PriceBucket =>
+    PRICE_BUCKETS.some((bucket) => bucket.value === value),
+  );
   return {
     sort: SORT_OPTIONS.some((option) => option.value === sort) ? (sort as SortKey) : "featured",
-    price: PRICE_BUCKETS.some((bucket) => bucket.value === price) ? (price as PriceBucket) : null,
-    category: category && /^[a-z0-9-]{1,64}$/.test(category) ? category : null,
+    price: [...new Set(prices)].slice(0, PRICE_BUCKETS.length),
+    category: [...new Set(categories)].slice(0, 20),
     inStock: firstParam(params.stock) === "in",
     page: Math.min(Math.max(Number.parseInt(firstParam(params.page) ?? "1", 10) || 1, 1), 1000),
   };
 }
 
 export function isFiltered(query: ListingQuery): boolean {
-  return query.category !== null || query.price !== null || query.inStock;
+  return query.category.length > 0 || query.price.length > 0 || query.inStock;
 }
 
 /**
@@ -64,11 +79,11 @@ export function isFiltered(query: ListingQuery): boolean {
  * which `newest` keeps and `featured` uses as a tiebreak after stock.
  */
 export function applyListing(products: readonly StorefrontProduct[], query: ListingQuery): StorefrontProduct[] {
-  const bucket = PRICE_BUCKETS.find((candidate) => candidate.value === query.price);
+  const buckets = PRICE_BUCKETS.filter((candidate) => query.price.includes(candidate.value));
   const filtered = products.filter(
     (product) =>
-      (!query.category || product.category?.slug === query.category) &&
-      (!bucket || (product.priceMinor >= bucket.min && product.priceMinor < bucket.max)) &&
+      (query.category.length === 0 || (product.category !== null && query.category.includes(product.category.slug))) &&
+      (buckets.length === 0 || buckets.some((b) => product.priceMinor >= b.min && product.priceMinor < b.max)) &&
       (!query.inStock || product.available > 0),
   );
 
@@ -108,8 +123,8 @@ export function listingHref(
   const next = { ...query, page: 1, ...overrides };
   const params = new URLSearchParams();
   for (const [key, value] of Object.entries(extra)) if (value) params.set(key, value);
-  if (next.category) params.set("category", next.category);
-  if (next.price) params.set("price", next.price);
+  if (next.category.length > 0) params.set("category", next.category.join(","));
+  if (next.price.length > 0) params.set("price", next.price.join(","));
   if (next.inStock) params.set("stock", "in");
   if (next.sort !== "featured") params.set("sort", next.sort);
   if (next.page > 1) params.set("page", String(next.page));

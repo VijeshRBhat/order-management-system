@@ -12,6 +12,7 @@ import {
   applyListing,
   isFiltered,
   listingHref,
+  toggled,
   type ListingQuery,
   type PriceBucket,
 } from "@/components/storefront/listing";
@@ -61,7 +62,8 @@ function FilterOption({ href, active, label, count }: { href: string; active: bo
       <Link
         href={href}
         scroll={false}
-        aria-current={active ? "true" : undefined}
+        role="checkbox"
+        aria-checked={active}
         aria-disabled={disabled || undefined}
         tabIndex={disabled ? -1 : undefined}
         className={cn(
@@ -123,10 +125,11 @@ export function ProductListing({
   );
 
   const activeChips: { label: string; href: string }[] = [
-    ...(query.category
-      ? [{ label: facetCategories.find((c) => c.slug === query.category)?.name ?? query.category, href: href({ category: null }) }]
-      : []),
-    ...(query.price ? [{ label: priceLabel(query.price, currency), href: href({ price: null }) }] : []),
+    ...query.category.map((slug) => ({
+      label: facetCategories.find((c) => c.slug === slug)?.name ?? slug,
+      href: href({ category: toggled(query.category, slug) }),
+    })),
+    ...query.price.map((bucket) => ({ label: priceLabel(bucket, currency), href: href({ price: toggled(query.price, bucket) }) })),
     ...(query.inStock ? [{ label: "In stock", href: href({ inStock: false }) }] : []),
   ];
 
@@ -135,14 +138,14 @@ export function ProductListing({
       {facetCategories.length > 0 ? (
         <FilterGroup title="Category">
           {facetCategories.map((category) => {
-            const active = query.category === category.slug;
+            const active = query.category.includes(category.slug);
             return (
               <FilterOption
                 key={category.slug}
-                href={href({ category: active ? null : category.slug })}
+                href={href({ category: toggled(query.category, category.slug) })}
                 active={active}
                 label={category.name}
-                count={countWith({ category: category.slug })}
+                count={countWith({ category: [category.slug] })}
               />
             );
           })}
@@ -150,14 +153,14 @@ export function ProductListing({
       ) : null}
       <FilterGroup title="Price">
         {PRICE_BUCKETS.map((bucket) => {
-          const active = query.price === bucket.value;
+          const active = query.price.includes(bucket.value);
           return (
             <FilterOption
               key={bucket.value}
-              href={href({ price: active ? null : bucket.value })}
+              href={href({ price: toggled(query.price, bucket.value) })}
               active={active}
               label={priceLabel(bucket.value, currency)}
-              count={countWith({ price: bucket.value })}
+              count={countWith({ price: [bucket.value] })}
             />
           );
         })}
@@ -232,7 +235,7 @@ export function ProductListing({
                 ))}
                 <li>
                   <Link
-                    href={href({ category: null, price: null, inStock: false })}
+                    href={href({ category: [], price: [], inStock: false })}
                     scroll={false}
                     className="rounded-sm px-1 text-sm underline underline-offset-4 hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
                   >
@@ -253,7 +256,7 @@ export function ProductListing({
                 <p className="mt-1 text-sm text-muted-foreground">Try removing a filter to see more.</p>
                 {isFiltered(query) ? (
                   <Link
-                    href={href({ category: null, price: null, inStock: false })}
+                    href={href({ category: [], price: [], inStock: false })}
                     scroll={false}
                     className="mt-4 inline-flex h-9 items-center rounded-full bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary/85"
                   >

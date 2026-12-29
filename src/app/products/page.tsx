@@ -11,9 +11,9 @@ export const dynamic = "force-dynamic";
 
 export async function generateMetadata({ searchParams }: { searchParams: Promise<RawSearchParams> }): Promise<Metadata> {
   const { category } = parseListingQuery(await searchParams);
-  if (category) {
+  if (category.length === 1) {
     const match = (await new CatalogRepository(await createSupabaseServerClient()).listCategories()).find(
-      (candidate) => candidate.slug === category,
+      (candidate) => candidate.slug === category[0],
     );
     if (match) return { title: match.name, description: match.description || `Shop ${match.name} at FastCart.` };
   }
@@ -25,7 +25,8 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
   const [params, products, categories] = await Promise.all([searchParams, catalog.listActive(), catalog.listCategories()]);
 
   const query = parseListingQuery(params);
-  const activeCategory = categories.find((category) => category.slug === query.category);
+  const selected = categories.filter((category) => query.category.includes(category.slug));
+  const activeCategory = selected.length === 1 ? selected[0] : undefined;
   const heading = activeCategory?.name ?? "Shop all";
 
   return (
