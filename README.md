@@ -104,6 +104,12 @@ npm run seed:users          # creates SEED_ADMIN_* and SEED_CUSTOMER_* (email pr
 npm run promote-admin -- someone@example.com   # promote any existing user to admin
 ```
 
+Then upload the sample product images to Supabase Storage (bucket `product-images`) and link them to the seeded products:
+
+```bash
+npm run seed:images         # uploads supabase/seed-images/<SKU>.jpg, sets products.image_path; idempotent
+```
+
 The role lives in `public.profiles.role`. Sign-up always creates a `customer`. The only ways to get
 an admin are the script above or this SQL, run as the database owner:
 `update public.profiles set role = 'admin' where email = '…';`

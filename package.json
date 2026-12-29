@@ -10,7 +10,8 @@
     "typecheck": "tsc --noEmit",
     "test:db": "tsx --test tests/db/*.test.ts",
     "seed:users": "tsx --env-file=.env.local scripts/seed-users.ts",
-    "promote-admin": "tsx --env-file=.env.local scripts/promote-admin.ts"
+    "promote-admin": "tsx --env-file=.env.local scripts/promote-admin.ts",
+    "seed:images": "tsx --env-file=.env.local scripts/seed-images.ts"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",
