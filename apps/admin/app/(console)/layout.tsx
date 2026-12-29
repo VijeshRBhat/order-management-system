@@ -3,6 +3,7 @@ import { requireAdminPage } from "@/lib/auth/session";
 import { publicEnv } from "@/lib/public-env";
 import { AdminMobileNav, AdminSidebar, type AdminNavProps } from "@/components/admin/admin-nav";
 import { Container } from "@/components/layout/container";
+import { ThemeToggle } from "@/components/layout/theme-toggle";
 import { adminSignOutAction } from "@admin/lib/auth-actions";
 
 /**
@@ -30,6 +31,10 @@ export default async function ConsoleLayout({ children }: { children: ReactNode 
       <AdminMobileNav {...nav} />
       <main id="main-content" tabIndex={-1} className="relative min-w-0 flex-1 focus:outline-none">
         <div aria-hidden="true" className="bg-aurora pointer-events-none absolute inset-x-0 top-0 h-72 opacity-40" />
+        {/* Desktop theme switch, top-right; on mobile it sits in the top bar. */}
+        <div className="relative hidden justify-end px-6 pt-4 lg:flex">
+          <ThemeToggle />
+        </div>
         <Container className="relative space-y-8 py-8 sm:py-10">{children}</Container>
       </main>
     </div>

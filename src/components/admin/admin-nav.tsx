@@ -200,11 +200,7 @@ export function AdminSidebar(props: AdminNavProps) {
         </p>
         <NavLinks layoutGroup="sidebar" />
       </nav>
-      <div className="space-y-3 border-t border-sidebar-border pt-4">
-        <div className="flex items-center justify-between px-3 text-sm text-muted-foreground">
-          Dark mode
-          <ThemeToggle />
-        </div>
+      <div className="border-t border-sidebar-border pt-4">
         <AccountFooter {...props} />
       </div>
     </div>
