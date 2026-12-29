@@ -1,11 +1,20 @@
 "use client";
 
-import { ExternalLink, LayoutDashboard, LogOut, Menu, Package, Receipt, type LucideIcon } from "lucide-react";
+import {
+  ExternalLink,
+  LayoutDashboard,
+  LogOut,
+  Menu,
+  Package,
+  Receipt,
+  type LucideIcon,
+} from "lucide-react";
 import { motion, useReducedMotion } from "motion/react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { LogoMark } from "@/components/layout/logo";
+import { ThemeToggle } from "@/components/layout/theme-toggle";
 import { Button } from "@/components/ui/button";
 import {
   Sheet,
@@ -32,7 +41,9 @@ const ITEMS: readonly NavItem[] = [
 ];
 
 function isCurrent(pathname: string, item: NavItem): boolean {
-  return item.exact ? pathname === item.href : pathname === item.href || pathname.startsWith(`${item.href}/`);
+  return item.exact
+    ? pathname === item.href
+    : pathname === item.href || pathname.startsWith(`${item.href}/`);
 }
 
 const FOCUS_RING =
@@ -40,10 +51,18 @@ const FOCUS_RING =
 
 function Brand() {
   return (
-    <Link href="/" className={cn("flex items-center gap-2.5 rounded-lg px-2 py-1.5", FOCUS_RING)}>
+    <Link
+      href="/"
+      className={cn(
+        "flex items-center gap-2.5 rounded-lg px-2 py-1.5",
+        FOCUS_RING,
+      )}
+    >
       <LogoMark />
       <span className="flex flex-col leading-tight">
-        <span className="font-brand text-base font-normal tracking-wide">FastCart</span>
+        <span className="font-brand text-base font-normal tracking-wide">
+          FastCart
+        </span>
         <span className="text-xs text-muted-foreground">Admin console</span>
       </span>
     </Link>
@@ -54,7 +73,13 @@ function Brand() {
  * Admin section links; marks the current section with aria-current. `layoutGroup`
  * keeps the animated active pill of the sidebar and the mobile sheet independent.
  */
-function NavLinks({ layoutGroup, onNavigate }: { layoutGroup: string; onNavigate?: () => void }) {
+function NavLinks({
+  layoutGroup,
+  onNavigate,
+}: {
+  layoutGroup: string;
+  onNavigate?: () => void;
+}) {
   const pathname = usePathname();
   const reduceMotion = useReducedMotion();
 
@@ -80,7 +105,11 @@ function NavLinks({ layoutGroup, onNavigate }: { layoutGroup: string; onNavigate
               {current ? (
                 <motion.span
                   layoutId={`${layoutGroup}-active`}
-                  transition={reduceMotion ? { duration: 0 } : { type: "spring", stiffness: 500, damping: 40 }}
+                  transition={
+                    reduceMotion
+                      ? { duration: 0 }
+                      : { type: "spring", stiffness: 500, damping: 40 }
+                  }
                   aria-hidden="true"
                   className="absolute inset-0 rounded-lg bg-sidebar-accent ring-1 ring-sidebar-primary/15"
                 />
@@ -89,7 +118,9 @@ function NavLinks({ layoutGroup, onNavigate }: { layoutGroup: string; onNavigate
                 aria-hidden="true"
                 className={cn(
                   "relative size-4 transition-colors",
-                  current ? "text-sidebar-primary" : "text-muted-foreground group-hover:text-sidebar-foreground",
+                  current
+                    ? "text-sidebar-primary"
+                    : "text-muted-foreground group-hover:text-sidebar-foreground",
                 )}
               />
               <span className="relative">{item.label}</span>
@@ -116,18 +147,36 @@ export interface AdminNavProps {
 const FOOTER_ITEM =
   "flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm text-muted-foreground transition-colors hover:bg-sidebar-accent/60 hover:text-sidebar-foreground";
 
-function AccountFooter({ email, name, signOutAction, onNavigate }: AdminNavProps & { onNavigate?: () => void }) {
+function AccountFooter({
+  email,
+  name,
+  signOutAction,
+  onNavigate,
+}: AdminNavProps & { onNavigate?: () => void }) {
   return (
     <div className="space-y-1">
-      <p className="truncate px-3 pb-1 text-xs text-muted-foreground" title={email}>
-        Signed in as <span className="font-medium text-sidebar-foreground">{name?.trim() || email}</span>
+      <p
+        className="truncate px-3 pb-1 text-xs text-muted-foreground"
+        title={email}
+      >
+        Signed in as{" "}
+        <span className="font-medium text-sidebar-foreground">
+          {name?.trim() || email}
+        </span>
       </p>
       {/* POST to the console's handoff route, which signs this admin in on the storefront. */}
-      <form method="post" action="/storefront-handoff" target="_blank" onSubmit={onNavigate}>
+      <form
+        method="post"
+        action="/storefront-handoff"
+        target="_blank"
+        onSubmit={onNavigate}
+      >
         <button type="submit" className={cn(FOOTER_ITEM, FOCUS_RING)}>
           <ExternalLink aria-hidden="true" className="size-4" />
           View storefront
-          <span className="sr-only">(opens in a new tab, signed in as you)</span>
+          <span className="sr-only">
+            (opens in a new tab, signed in as you)
+          </span>
         </button>
       </form>
       <form action={signOutAction}>
@@ -151,7 +200,11 @@ export function AdminSidebar(props: AdminNavProps) {
         </p>
         <NavLinks layoutGroup="sidebar" />
       </nav>
-      <div className="border-t border-sidebar-border pt-4">
+      <div className="space-y-3 border-t border-sidebar-border pt-4">
+        <div className="flex items-center justify-between px-3 text-sm text-muted-foreground">
+          Dark mode
+          <ThemeToggle />
+        </div>
         <AccountFooter {...props} />
       </div>
     </div>
@@ -166,25 +219,28 @@ export function AdminMobileNav(props: AdminNavProps) {
   return (
     <div className="flex items-center justify-between gap-3 border-b bg-sidebar px-4 py-2.5 lg:hidden">
       <Brand />
-      <Sheet open={open} onOpenChange={setOpen}>
-        <SheetTrigger asChild>
-          <Button variant="outline" size="icon" aria-label="Open admin menu">
-            <Menu aria-hidden="true" />
-          </Button>
-        </SheetTrigger>
-        <SheetContent side="left" className="w-72 bg-sidebar p-0">
-          <SheetHeader className="border-b border-sidebar-border">
-            <SheetTitle>FastCart admin</SheetTitle>
-            <SheetDescription>Orders, products and stock.</SheetDescription>
-          </SheetHeader>
-          <nav aria-label="Admin" className="flex-1 px-3">
-            <NavLinks layoutGroup="sheet" onNavigate={close} />
-          </nav>
-          <div className="border-t border-sidebar-border p-3">
-            <AccountFooter {...props} onNavigate={close} />
-          </div>
-        </SheetContent>
-      </Sheet>
+      <div className="flex items-center gap-3">
+        <ThemeToggle />
+        <Sheet open={open} onOpenChange={setOpen}>
+          <SheetTrigger asChild>
+            <Button variant="outline" size="icon" aria-label="Open admin menu">
+              <Menu aria-hidden="true" />
+            </Button>
+          </SheetTrigger>
+          <SheetContent side="left" className="w-72 bg-sidebar p-0">
+            <SheetHeader className="border-b border-sidebar-border">
+              <SheetTitle>FastCart admin</SheetTitle>
+              <SheetDescription>Orders, products and stock.</SheetDescription>
+            </SheetHeader>
+            <nav aria-label="Admin" className="flex-1 px-3">
+              <NavLinks layoutGroup="sheet" onNavigate={close} />
+            </nav>
+            <div className="border-t border-sidebar-border p-3">
+              <AccountFooter {...props} onNavigate={close} />
+            </div>
+          </SheetContent>
+        </Sheet>
+      </div>
     </div>
   );
 }

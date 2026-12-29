@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
+import { ThemeToggle } from "@/components/layout/theme-toggle";
 import { LogoMark } from "@/components/layout/logo";
 import { ADMIN_FORBIDDEN_PATH, getSessionUser } from "@/lib/auth/session";
 import { safeRedirectPath } from "@/lib/auth/safe-redirect";
@@ -16,7 +17,10 @@ const ERROR_MESSAGES: Partial<Record<string, string>> = {
 };
 
 interface SignInPageProps {
-  searchParams: Promise<{ next?: string | string[]; error?: string | string[] }>;
+  searchParams: Promise<{
+    next?: string | string[];
+    error?: string | string[];
+  }>;
 }
 
 /**
@@ -24,28 +28,53 @@ interface SignInPageProps {
  * password reset here: admins are provisioned out of band, and password
  * recovery happens on the storefront.
  */
-export default async function AdminSignInPage({ searchParams }: SignInPageProps) {
+export default async function AdminSignInPage({
+  searchParams,
+}: SignInPageProps) {
   const params = await searchParams;
-  const next = safeRedirectPath(typeof params.next === "string" ? params.next : undefined);
+  const next = safeRedirectPath(
+    typeof params.next === "string" ? params.next : undefined,
+  );
 
   const user = await getSessionUser();
   if (user) redirect(user.role === "admin" ? next : ADMIN_FORBIDDEN_PATH);
 
-  const notice = typeof params.error === "string" ? ERROR_MESSAGES[params.error] : undefined;
+  const notice =
+    typeof params.error === "string" ? ERROR_MESSAGES[params.error] : undefined;
 
   return (
-    <main id="main-content" className="relative isolate flex min-h-dvh items-center justify-center px-4 py-16">
-      <div aria-hidden="true" className="bg-aurora absolute inset-0 -z-10 opacity-50" />
+    <main
+      id="main-content"
+      className="relative isolate flex min-h-dvh items-center justify-center px-4 py-16"
+    >
+      <div
+        aria-hidden="true"
+        className="bg-aurora absolute inset-0 -z-10 opacity-50"
+      />
+      <div className="absolute top-4 right-4">
+        <ThemeToggle />
+      </div>
       <div className="w-full max-w-sm space-y-6">
         <div className="flex flex-col items-center gap-3 text-center">
           <LogoMark className="size-10" />
           <div>
-            <h1 className="text-2xl font-semibold tracking-tight"><span className="font-brand font-normal tracking-wide">FastCart</span> Admin</h1>
-            <p className="mt-1 text-sm text-muted-foreground">Sign in with your admin account.</p>
+            <h1 className="text-2xl font-semibold tracking-tight">
+              <span className="font-brand font-normal tracking-wide">
+                FastCart
+              </span>{" "}
+              Admin
+            </h1>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Sign in with your admin account.
+            </p>
           </div>
         </div>
         <div className="rounded-2xl border bg-card p-6 shadow-soft">
-          <AdminSignInForm action={adminSignInAction} next={next} notice={notice} />
+          <AdminSignInForm
+            action={adminSignInAction}
+            next={next}
+            notice={notice}
+          />
         </div>
         <p className="text-center text-sm text-muted-foreground">
           <a
