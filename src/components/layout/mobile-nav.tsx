@@ -38,7 +38,7 @@ export function MobileNav({ categories, account, adminUrl, signOutAction }: Mobi
         <SheetHeader className="flex-row items-center gap-3 border-b px-5 py-4">
           <LogoMark />
           <div>
-            <SheetTitle className="text-base font-semibold">Parcel</SheetTitle>
+            <SheetTitle className="text-base font-semibold">FastCart</SheetTitle>
             <SheetDescription className="sr-only">Site navigation</SheetDescription>
           </div>
         </SheetHeader>

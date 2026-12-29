@@ -26,7 +26,7 @@ const loadCategory = cache(async (slug: string) => {
 export async function generateMetadata({ params }: CategoryPageProps): Promise<Metadata> {
   const category = await loadCategory((await params).slug);
   if (!category) return { title: "Category not found" };
-  return { title: category.name, description: category.description || `Shop ${category.name} at Parcel.` };
+  return { title: category.name, description: category.description || `Shop ${category.name} at FastCart.` };
 }
 
 /*

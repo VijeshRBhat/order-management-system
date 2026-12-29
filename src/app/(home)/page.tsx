@@ -17,7 +17,7 @@ import { CatalogRepository } from "@/repositories/catalog-repository";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: { absolute: "Parcel — everyday goods, considered" },
+  title: { absolute: "FastCart — everyday essentials, delivered fast" },
 };
 
 const FEATURES = [
@@ -88,7 +88,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
         <Container className="flex min-h-[28rem] items-end py-14 sm:min-h-[34rem] sm:py-20 lg:min-h-[40rem] lg:items-center">
           <div className={hero ? "max-w-xl text-white" : "max-w-xl"}>
             <p className={hero ? "text-xs font-medium tracking-[0.08em] text-white/80 uppercase" : "eyebrow"}>
-              The Parcel catalogue
+              The FastCart catalogue
             </p>
             <h1 id="hero-heading" className="mt-4 text-4xl leading-[1.05] font-semibold tracking-tight text-balance sm:text-5xl lg:text-6xl">
               Everyday goods, considered.

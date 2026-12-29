@@ -40,7 +40,7 @@ export default async function AdminSignInPage({ searchParams }: SignInPageProps)
         <div className="flex flex-col items-center gap-3 text-center">
           <LogoMark className="size-10" />
           <div>
-            <h1 className="text-2xl font-semibold tracking-tight">Parcel Admin</h1>
+            <h1 className="text-2xl font-semibold tracking-tight">FastCart Admin</h1>
             <p className="mt-1 text-sm text-muted-foreground">Sign in with your admin account.</p>
           </div>
         </div>

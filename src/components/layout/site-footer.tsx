@@ -50,7 +50,7 @@ export function SiteFooter({ account, categories = [], adminUrl }: SiteFooterPro
           <div className="max-w-sm space-y-4">
             <Logo />
             <p className="text-sm leading-relaxed text-muted-foreground">
-              Parcel is a demonstration storefront built to show an order management system end to end: a live
+              FastCart is a demonstration storefront built to show an order management system end to end: a live
               catalogue with real stock, Stripe checkout in test mode, and order tracking. No real orders are
               fulfilled.
             </p>
@@ -77,7 +77,7 @@ export function SiteFooter({ account, categories = [], adminUrl }: SiteFooterPro
           ))}
         </div>
         <div className="mt-14 flex flex-col gap-3 border-t pt-6 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
-          <p>© {new Date().getFullYear()} Parcel. A demo project; product photos are used for illustration.</p>
+          <p>© {new Date().getFullYear()} FastCart. A demo project; product photos are used for illustration.</p>
           <p className="inline-flex items-center gap-1.5">
             <Lock className="size-3.5" aria-hidden="true" />
             Payments processed by Stripe in test mode

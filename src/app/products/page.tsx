@@ -11,7 +11,7 @@ export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "Shop all",
-  description: "Every product in the Parcel demo store, with live stock.",
+  description: "Every product in the FastCart demo store, with live stock.",
 };
 
 export default async function ProductsPage({ searchParams }: { searchParams: Promise<RawSearchParams> }) {

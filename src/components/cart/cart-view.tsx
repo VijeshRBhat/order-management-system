@@ -206,7 +206,7 @@ export function CartView({
                 </Link>
               </Button>
               <p className="text-center text-xs text-muted-foreground">
-                New to Parcel?{" "}
+                New to FastCart?{" "}
                 <Link
                   href="/sign-up?next=/cart"
                   className="rounded-sm font-medium text-foreground underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"

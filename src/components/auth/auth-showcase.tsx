@@ -20,7 +20,7 @@ const PERKS = [
 export function AuthShowcase({ product }: { product: ShowcaseProduct | null }) {
   return (
     <aside
-      aria-label="About Parcel"
+      aria-label="About FastCart"
       className="relative hidden overflow-hidden bg-surface lg:block"
     >
       {product ? (

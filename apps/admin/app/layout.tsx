@@ -10,8 +10,8 @@ const geistSans = Geist({ subsets: ["latin"], variable: "--font-sans" });
 const geistMono = Geist_Mono({ subsets: ["latin"], variable: "--font-mono" });
 
 export const metadata: Metadata = {
-  title: { default: "Parcel Admin", template: "%s · Parcel Admin" },
-  description: "Order, product and inventory management for Parcel.",
+  title: { default: "FastCart Admin", template: "%s · FastCart Admin" },
+  description: "Order, product and inventory management for FastCart.",
   robots: { index: false, follow: false, nocache: true, googleBot: { index: false, follow: false } },
 };
 

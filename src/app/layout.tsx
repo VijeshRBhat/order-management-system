@@ -22,7 +22,7 @@ const geistSans = Geist({ subsets: ["latin"], variable: "--font-sans" });
 const geistMono = Geist_Mono({ subsets: ["latin"], variable: "--font-mono" });
 
 export const metadata: Metadata = {
-  title: { default: "Parcel — everyday goods, considered", template: "%s · Parcel" },
+  title: { default: "FastCart — everyday essentials, delivered fast", template: "%s · FastCart" },
   description:
     "A demo storefront: browse a live catalogue, check out with Stripe in test mode, and track your orders.",
 };

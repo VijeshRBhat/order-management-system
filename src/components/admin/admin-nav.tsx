@@ -43,7 +43,7 @@ function Brand() {
     <Link href="/" className={cn("flex items-center gap-2.5 rounded-lg px-2 py-1.5", FOCUS_RING)}>
       <LogoMark />
       <span className="flex flex-col leading-tight">
-        <span className="text-sm font-semibold tracking-tight">Parcel</span>
+        <span className="text-sm font-semibold tracking-tight">FastCart</span>
         <span className="text-xs text-muted-foreground">Admin console</span>
       </span>
     </Link>
@@ -175,7 +175,7 @@ export function AdminMobileNav(props: AdminNavProps) {
         </SheetTrigger>
         <SheetContent side="left" className="w-72 bg-sidebar p-0">
           <SheetHeader className="border-b border-sidebar-border">
-            <SheetTitle>Parcel admin</SheetTitle>
+            <SheetTitle>FastCart admin</SheetTitle>
             <SheetDescription>Orders, products and stock.</SheetDescription>
           </SheetHeader>
           <nav aria-label="Admin" className="flex-1 px-3">
