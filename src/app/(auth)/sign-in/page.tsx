@@ -12,11 +12,16 @@ export const metadata: Metadata = { title: "Sign in" };
 
 /** Only known codes are rendered; the query string itself is never echoed. */
 const ERROR_MESSAGES: Partial<Record<string, string>> = {
-  link_invalid: "That link is invalid or has expired. Please request a new one.",
+  link_invalid:
+    "That link has expired or was already used. If you already confirmed your email, just sign in below.",
+};
+
+const NOTICE_MESSAGES: Partial<Record<string, string>> = {
+  email_confirmed: "Your email is confirmed. Sign in to continue.",
 };
 
 interface SignInPageProps {
-  searchParams: Promise<{ next?: string | string[]; error?: string | string[] }>;
+  searchParams: Promise<{ next?: string | string[]; error?: string | string[]; notice?: string | string[] }>;
 }
 
 export default async function SignInPage({ searchParams }: SignInPageProps) {
@@ -25,6 +30,7 @@ export default async function SignInPage({ searchParams }: SignInPageProps) {
   if (await getSessionUser()) redirect(next);
 
   const linkError = typeof params.error === "string" ? ERROR_MESSAGES[params.error] : undefined;
+  const notice = typeof params.notice === "string" ? NOTICE_MESSAGES[params.notice] : undefined;
   const signUpHref = next === "/" ? "/sign-up" : `/sign-up?next=${encodeURIComponent(next)}`;
 
   return (
@@ -45,6 +51,10 @@ export default async function SignInPage({ searchParams }: SignInPageProps) {
       {linkError ? (
         <div className="mb-4">
           <FormStatus state={{ status: "error", error: linkError }} />
+        </div>
+      ) : notice ? (
+        <div className="mb-4">
+          <FormStatus state={{ status: "success", message: notice }} />
         </div>
       ) : null}
       <SignInForm action={signInAction} next={next} />

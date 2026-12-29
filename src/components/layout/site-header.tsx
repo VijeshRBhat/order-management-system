@@ -73,11 +73,6 @@ export function SiteHeader({ user, signOutAction, cartActions, categories = [], 
               {category.name}
             </NavLink>
           ))}
-          {user ? (
-            <NavLink href="/orders" className="ml-auto">
-              My orders
-            </NavLink>
-          ) : null}
         </nav>
       </Container>
     </header>

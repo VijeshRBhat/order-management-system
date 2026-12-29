@@ -31,6 +31,9 @@ export async function GET(request: NextRequest) {
 
   const supabase = await createSupabaseServerClient();
   let verified = false;
+  // Set when Supabase already verified the email but this browser lacks the
+  // PKCE verifier (link opened in another browser/app than the sign-up one).
+  let confirmedElsewhere = false;
 
   if (tokenHash && isEmailOtpType(type)) {
     const { error } = await supabase.auth.verifyOtp({ token_hash: tokenHash, type });
@@ -40,8 +43,13 @@ export async function GET(request: NextRequest) {
     const { error } = await supabase.auth.exchangeCodeForSession(code);
     if (error) console.warn("[auth] exchangeCodeForSession failed", { code: error.code, status: error.status });
     verified = !error;
+    confirmedElsewhere = error?.code === "pkce_code_verifier_not_found";
   }
 
-  const destination = verified ? next : "/sign-in?error=link_invalid";
+  const destination = verified
+    ? next
+    : confirmedElsewhere
+      ? `/sign-in?notice=email_confirmed&next=${encodeURIComponent(next)}`
+      : "/sign-in?error=link_invalid";
   return NextResponse.redirect(new URL(destination, request.url));
 }

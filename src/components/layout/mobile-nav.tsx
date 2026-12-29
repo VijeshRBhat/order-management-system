@@ -58,11 +58,6 @@ export function MobileNav({ categories, account, adminUrl, signOutAction }: Mobi
           </nav>
           <nav aria-label="Account" className="flex flex-col gap-0.5">
             <p className="eyebrow px-3 pb-2">Account</p>
-            {account ? (
-              <NavLink href="/orders" variant="sheet" onNavigate={close}>
-                My orders
-              </NavLink>
-            ) : null}
             <NavLink href="/cart" variant="sheet" onNavigate={close}>
               Cart
             </NavLink>
