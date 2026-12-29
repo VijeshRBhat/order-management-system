@@ -29,7 +29,12 @@ export interface ListingQuery {
   category: string | null;
   price: PriceBucket | null;
   inStock: boolean;
+  /** 1-based page number. */
+  page: number;
 }
+
+/** Products per listing page; small pages keep image loading fast. */
+export const PAGE_SIZE = 12;
 
 export type RawSearchParams = Record<string, string | string[] | undefined>;
 
@@ -46,6 +51,7 @@ export function parseListingQuery(params: RawSearchParams): ListingQuery {
     price: PRICE_BUCKETS.some((bucket) => bucket.value === price) ? (price as PriceBucket) : null,
     category: category && /^[a-z0-9-]{1,64}$/.test(category) ? category : null,
     inStock: firstParam(params.stock) === "in",
+    page: Math.min(Math.max(Number.parseInt(firstParam(params.page) ?? "1", 10) || 1, 1), 1000),
   };
 }
 
@@ -98,13 +104,15 @@ export function listingHref(
   overrides: Partial<ListingQuery> = {},
   extra: Record<string, string | undefined> = {},
 ): string {
-  const next = { ...query, ...overrides };
+  // Any filter/sort change returns to page 1 unless a page is given explicitly.
+  const next = { ...query, page: 1, ...overrides };
   const params = new URLSearchParams();
   for (const [key, value] of Object.entries(extra)) if (value) params.set(key, value);
   if (next.category) params.set("category", next.category);
   if (next.price) params.set("price", next.price);
   if (next.inStock) params.set("stock", "in");
   if (next.sort !== "featured") params.set("sort", next.sort);
+  if (next.page > 1) params.set("page", String(next.page));
   const search = params.toString();
   return search ? `${basePath}?${search}` : basePath;
 }

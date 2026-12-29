@@ -241,7 +241,7 @@ insert into public.stock_movements (product_id, delta, on_hand_after, reason, re
 select i.product_id, i.on_hand, i.on_hand, 'initial_stock', 'seed', 'Opening stock'
 from public.inventory i
 where i.product_id between '00000000-0000-4000-8000-000000000001'
-                       and '00000000-0000-4000-8000-000000000075'
+                       and '00000000-0000-4000-8000-000000000093'
   and i.on_hand > 0
   and not exists (
     select 1 from public.stock_movements m

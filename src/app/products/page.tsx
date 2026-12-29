@@ -9,10 +9,16 @@ import { CatalogRepository } from "@/repositories/catalog-repository";
 // Stock changes with every order; never serve a cached listing.
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = {
-  title: "Shop all",
-  description: "Every product at FastCart, with live stock.",
-};
+export async function generateMetadata({ searchParams }: { searchParams: Promise<RawSearchParams> }): Promise<Metadata> {
+  const { category } = parseListingQuery(await searchParams);
+  if (category) {
+    const match = (await new CatalogRepository(await createSupabaseServerClient()).listCategories()).find(
+      (candidate) => candidate.slug === category,
+    );
+    if (match) return { title: match.name, description: match.description || `Shop ${match.name} at FastCart.` };
+  }
+  return { title: "Shop all", description: "Every product at FastCart, with live stock." };
+}
 
 export default async function ProductsPage({ searchParams }: { searchParams: Promise<RawSearchParams> }) {
   const catalog = new CatalogRepository(await createSupabaseServerClient());

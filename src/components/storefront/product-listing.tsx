@@ -7,6 +7,7 @@ import type { NavCategory } from "@/components/layout/nav-types";
 import { Breadcrumbs, type BreadcrumbItem } from "@/components/storefront/breadcrumbs";
 import {
   PRICE_BUCKETS,
+  PAGE_SIZE,
   SORT_OPTIONS,
   applyListing,
   isFiltered,
@@ -15,6 +16,14 @@ import {
   type PriceBucket,
 } from "@/components/storefront/listing";
 import { ProductGrid } from "@/components/storefront/product-grid";
+import {
+  Pagination,
+  PaginationContent,
+  PaginationItem,
+  PaginationLink,
+  PaginationNext,
+  PaginationPrevious,
+} from "@/components/ui/pagination";
 import { SortSelect } from "@/components/storefront/sort-select";
 import { cn } from "@/lib/utils";
 
@@ -102,7 +111,10 @@ export function ProductListing({
   emptyState,
   intro,
 }: ProductListingProps) {
-  const visible = applyListing(products, query);
+  const matching = applyListing(products, query);
+  const pageCount = Math.max(1, Math.ceil(matching.length / PAGE_SIZE));
+  const page = Math.min(query.page, pageCount);
+  const visible = matching.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
   const currency = products[0]?.currency ?? "GBP";
   const href = (overrides: Partial<ListingQuery>) => listingHref(basePath, query, overrides, extraParams);
   const countWith = (overrides: Partial<ListingQuery>) => applyListing(products, { ...query, ...overrides }).length;
@@ -181,7 +193,7 @@ export function ProductListing({
           <div className="flex min-w-0 flex-col gap-6">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <p className="text-sm text-muted-foreground tabular-nums" aria-live="polite">
-                {visible.length} {visible.length === 1 ? "product" : "products"}
+                {matching.length} {matching.length === 1 ? "product" : "products"}
               </p>
               <SortSelect
                 value={query.sort}
@@ -231,7 +243,10 @@ export function ProductListing({
             ) : null}
 
             {visible.length > 0 ? (
-              <ProductGrid products={visible} className="lg:grid-cols-3" />
+              <>
+                <ProductGrid products={visible} className="lg:grid-cols-3" />
+                <ListingPagination page={page} pageCount={pageCount} hrefFor={(n) => href({ page: n })} />
+              </>
             ) : (
               <div className="rounded-lg border border-dashed px-6 py-16 text-center">
                 <p className="font-medium">No products match these filters</p>
@@ -251,5 +266,41 @@ export function ProductListing({
         </div>
       )}
     </div>
+  );
+}
+
+function ListingPagination({
+  page,
+  pageCount,
+  hrefFor,
+}: {
+  page: number;
+  pageCount: number;
+  hrefFor: (page: number) => string;
+}) {
+  if (pageCount <= 1) return null;
+  const pages = Array.from({ length: pageCount }, (_, index) => index + 1);
+  return (
+    <Pagination className="mt-10">
+      <PaginationContent>
+        {page > 1 ? (
+          <PaginationItem>
+            <PaginationPrevious href={hrefFor(page - 1)} />
+          </PaginationItem>
+        ) : null}
+        {pages.map((n) => (
+          <PaginationItem key={n}>
+            <PaginationLink href={hrefFor(n)} isActive={n === page}>
+              {n}
+            </PaginationLink>
+          </PaginationItem>
+        ))}
+        {page < pageCount ? (
+          <PaginationItem>
+            <PaginationNext href={hrefFor(page + 1)} />
+          </PaginationItem>
+        ) : null}
+      </PaginationContent>
+    </Pagination>
   );
 }
