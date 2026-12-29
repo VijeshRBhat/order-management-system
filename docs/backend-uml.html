@@ -1,7 +1,7 @@
 <!doctype html><html><head><meta charset="utf-8"><title>OMS backend UML</title>
 <style>body{font:15px/1.5 -apple-system,system-ui,sans-serif;max-width:1200px;margin:2rem auto;padding:0 1rem;color:#1f2328}
 pre.mermaid{background:#f6f8fa;border-radius:8px;padding:1rem;overflow:auto}code{background:#eff1f3;padding:0 .3em;border-radius:4px}h2{margin-top:2.5rem}</style></head>
-<body><h1>Backend UML</h1><p>Five diagrams, from the big picture down. They render on GitHub and in any Mermaid viewer.</p><p>1. <a href="#1-component-overview">Component overview</a>: which parts exist and who talks to whom</p><p>2. <a href="#2-data-model-er">Data model (ER)</a>: the database tables</p><p>3. <a href="#3-order-state-machine">Order state machine</a>: allowed status changes</p><p>4. <a href="#4-class-diagram">Class diagram</a>: services, repositories and the payment interface</p><p>5. <a href="#5-sequence-checkout--payment">Sequence: checkout → payment</a>: one purchase end to end</p><p>6. <a href="#6-sequence-admin-view-storefront-sign-in-handoff">Sequence: admin &quot;View storefront&quot; sign-in handoff</a>: opening the storefront signed in as the admin</p><hr><h2 id="1-component-overview">1. Component overview</h2><pre class="mermaid">flowchart LR
+<body><h1>Backend UML</h1><p>Six diagrams, from the big picture down. They render on GitHub and in any Mermaid viewer.</p><p>1. <a href="#1-component-overview">Component overview</a>: which parts exist and who talks to whom</p><p>2. <a href="#2-data-model-er">Data model (ER)</a>: the database tables</p><p>3. <a href="#3-order-state-machine">Order state machine</a>: allowed status changes</p><p>4. <a href="#4-class-diagram">Class diagram</a>: services, repositories and the payment interface</p><p>5. <a href="#5-sequence-checkout--payment">Sequence: checkout → payment</a>: one purchase end to end</p><p>6. <a href="#6-sequence-admin-view-storefront-sign-in-handoff">Sequence: admin &quot;View storefront&quot; sign-in handoff</a>: opening the storefront signed in as the admin</p><hr><h2 id="1-component-overview">1. Component overview</h2><pre class="mermaid">flowchart LR
   Browser[&quot;Customer browser&lt;br/&gt;(storefront)&quot;]
   AdminBrowser[&quot;Admin browser&quot;]
 
@@ -13,7 +13,7 @@ pre.mermaid{background:#f6f8fa;border-radius:8px;padding:1rem;overflow:auto}code
   subgraph Vercel[&quot;Storefront on Vercel (server)&quot;]
     Pages[&quot;Server components&lt;br/&gt;(pages)&quot;]
     Actions[&quot;Server actions&lt;br/&gt;(checkout from cart or Buy now, auth)&quot;]
-    Confirm[&quot;/auth/confirm&lt;br/&gt;(email links, admin handoff)&quot;]
+    Confirm[&quot;/auth/confirm&lt;br/&gt;(email links, admin handoff,&lt;br/&gt;link opened in another browser →&lt;br/&gt;email confirmed notice on sign-in)&quot;]
     Webhook[&quot;/api/stripe/webhook&quot;]
     Cron[&quot;/api/cron/release-expired&lt;br/&gt;(daily)&quot;]
     Services[&quot;Services&lt;br/&gt;(business rules)&quot;]
@@ -139,7 +139,7 @@ pre.mermaid{background:#f6f8fa;border-radius:8px;padding:1rem;overflow:auto}code
 </pre><p>RLS is enabled on every table. Writes to inventory, stock_movements, orders and the history tables</p><p>happen only inside <code>SECURITY DEFINER</code> database functions (<code>create_order</code>, <code>admin_adjust_stock</code>,</p><p><code>apply_stripe_event</code>, …), so every stock change is logged and every status change is validated.</p><hr><h2 id="3-order-state-machine">3. Order state machine</h2><pre class="mermaid">stateDiagram-v2
   [*] --&gt; pending_payment : create_order()&lt;br/&gt;stock decremented
   pending_payment --&gt; paid : Stripe webhook only&lt;br/&gt;(completed / succeeded)
-  pending_payment --&gt; cancelled : session expired / payment_failed /&lt;br/&gt;customer or admin cancel / cron /&lt;br/&gt;lazy expiry in create_order&lt;br/&gt;stock released
+  pending_payment --&gt; cancelled : session expired / payment_failed /&lt;br/&gt;customer or admin cancel / cron /&lt;br/&gt;lazy expiry in create_order (sessionless orders)&lt;br/&gt;stock released
   paid --&gt; fulfilled : admin
   paid --&gt; refunded : charge.refunded webhook&lt;br/&gt;(after admin refund)
   fulfilled --&gt; [*]
@@ -218,6 +218,8 @@ pre.mermaid{background:#f6f8fa;border-radius:8px;padding:1rem;overflow:auto}code
 
   class CatalogRepository {
     +listActive()
+    +listCategories()
+    +listShopCategories()
     +getById(id)
     +getByIds(ids)
   }
@@ -303,7 +305,7 @@ pre.mermaid{background:#f6f8fa;border-radius:8px;padding:1rem;overflow:auto}code
   A-&gt;&gt;A: requireUser()
   A-&gt;&gt;S: startCheckout(user, lines)
   S-&gt;&gt;DB: create_order(items)
-  Note over DB: one transaction:&lt;br/&gt;per-user advisory lock&lt;br/&gt;release expired reservations (own + same products)&lt;br/&gt;check pending cap (max 3)&lt;br/&gt;lock inventory rows FOR UPDATE (id order)&lt;br/&gt;check stock, price from DB&lt;br/&gt;insert order + items, decrement stock,&lt;br/&gt;log stock_movements
+  Note over DB: one transaction:&lt;br/&gt;per-user advisory lock&lt;br/&gt;release expired reservations (own + same products,&lt;br/&gt;orders with a Stripe session left to webhook/cron&lt;br/&gt;until 24 h past expiry, inventory locked in id order)&lt;br/&gt;check pending cap (max 3)&lt;br/&gt;lock inventory rows FOR UPDATE (id order)&lt;br/&gt;check stock, price from DB&lt;br/&gt;insert order + items, decrement stock,&lt;br/&gt;log stock_movements
   DB--&gt;&gt;S: order_id (pending_payment)
   S-&gt;&gt;ST: create Checkout Session (DB prices, 31 min)
   ST--&gt;&gt;S: session id + url
@@ -313,7 +315,7 @@ pre.mermaid{background:#f6f8fa;border-radius:8px;padding:1rem;overflow:auto}code
   ST-&gt;&gt;W: checkout.session.completed (signed)
   W-&gt;&gt;W: verify signature
   W-&gt;&gt;DB: apply_stripe_event(event id, mark_paid, amount)
-  Note over DB: one transaction:&lt;br/&gt;insert event id (ON CONFLICT DO NOTHING)&lt;br/&gt;check amount/currency&lt;br/&gt;pending_payment → paid + history row
+  Note over DB: one transaction:&lt;br/&gt;lock order row first (consistent lock order)&lt;br/&gt;insert event id (ON CONFLICT DO NOTHING)&lt;br/&gt;check amount/currency&lt;br/&gt;pending_payment → paid + history row
   DB--&gt;&gt;W: applied (or duplicate on replay)
   W--&gt;&gt;ST: 200
   C-&gt;&gt;C: success page reads status → &quot;Paid&quot;

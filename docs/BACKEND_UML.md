@@ -1,6 +1,6 @@
 # Backend UML
 
-Five diagrams, from the big picture down. They render on GitHub and in any Mermaid viewer.
+Six diagrams, from the big picture down. They render on GitHub and in any Mermaid viewer.
 
 1. [Component overview](#1-component-overview): which parts exist and who talks to whom
 2. [Data model (ER)](#2-data-model-er): the database tables
@@ -26,7 +26,7 @@ flowchart LR
   subgraph Vercel["Storefront on Vercel (server)"]
     Pages["Server components<br/>(pages)"]
     Actions["Server actions<br/>(checkout from cart or Buy now, auth)"]
-    Confirm["/auth/confirm<br/>(email links, admin handoff)"]
+    Confirm["/auth/confirm<br/>(email links, admin handoff,<br/>link opened in another browser →<br/>email confirmed notice on sign-in)"]
     Webhook["/api/stripe/webhook"]
     Cron["/api/cron/release-expired<br/>(daily)"]
     Services["Services<br/>(business rules)"]
@@ -170,7 +170,7 @@ happen only inside `SECURITY DEFINER` database functions (`create_order`, `admin
 stateDiagram-v2
   [*] --> pending_payment : create_order()<br/>stock decremented
   pending_payment --> paid : Stripe webhook only<br/>(completed / succeeded)
-  pending_payment --> cancelled : session expired / payment_failed /<br/>customer or admin cancel / cron /<br/>lazy expiry in create_order<br/>stock released
+  pending_payment --> cancelled : session expired / payment_failed /<br/>customer or admin cancel / cron /<br/>lazy expiry in create_order (sessionless orders)<br/>stock released
   paid --> fulfilled : admin
   paid --> refunded : charge.refunded webhook<br/>(after admin refund)
   fulfilled --> [*]
@@ -265,6 +265,8 @@ classDiagram
 
   class CatalogRepository {
     +listActive()
+    +listCategories()
+    +listShopCategories()
     +getById(id)
     +getByIds(ids)
   }
@@ -374,7 +376,7 @@ sequenceDiagram
   A->>A: requireUser()
   A->>S: startCheckout(user, lines)
   S->>DB: create_order(items)
-  Note over DB: one transaction:<br/>per-user advisory lock<br/>release expired reservations (own + same products)<br/>check pending cap (max 3)<br/>lock inventory rows FOR UPDATE (id order)<br/>check stock, price from DB<br/>insert order + items, decrement stock,<br/>log stock_movements
+  Note over DB: one transaction:<br/>per-user advisory lock<br/>release expired reservations (own + same products,<br/>orders with a Stripe session left to webhook/cron<br/>until 24 h past expiry, inventory locked in id order)<br/>check pending cap (max 3)<br/>lock inventory rows FOR UPDATE (id order)<br/>check stock, price from DB<br/>insert order + items, decrement stock,<br/>log stock_movements
   DB-->>S: order_id (pending_payment)
   S->>ST: create Checkout Session (DB prices, 31 min)
   ST-->>S: session id + url
@@ -384,7 +386,7 @@ sequenceDiagram
   ST->>W: checkout.session.completed (signed)
   W->>W: verify signature
   W->>DB: apply_stripe_event(event id, mark_paid, amount)
-  Note over DB: one transaction:<br/>insert event id (ON CONFLICT DO NOTHING)<br/>check amount/currency<br/>pending_payment → paid + history row
+  Note over DB: one transaction:<br/>lock order row first (consistent lock order)<br/>insert event id (ON CONFLICT DO NOTHING)<br/>check amount/currency<br/>pending_payment → paid + history row
   DB-->>W: applied (or duplicate on replay)
   W-->>ST: 200
   C->>C: success page reads status → "Paid"
