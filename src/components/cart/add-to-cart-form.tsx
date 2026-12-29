@@ -3,16 +3,19 @@
 import { Check, ShoppingBag, Zap } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, useTransition, type FormEvent } from "react";
 import { toast } from "sonner";
 import { maxSelectableQuantity } from "@/domain/cart-limits";
+import type { CartLineInput } from "@/domain/types";
+import type { ActionResult } from "@/lib/action-result";
 import { useCart } from "@/components/cart/cart-provider";
 import { QuantityInput } from "@/components/cart/quantity-input";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 /**
- * Quantity selector, "Add to cart" and "Buy now" (add, then go to the cart).
+ * Quantity selector, "Add to cart" and "Buy now". Buy now checks out just this
+ * product at the chosen quantity, straight to Stripe, without touching the cart.
  * The selectable quantity is capped at the live availability minus what is
  * already in the cart; the server re-checks stock under lock at checkout, so
  * this is guidance, not enforcement.
@@ -27,6 +30,8 @@ export function AddToCartForm({
   priceLabel,
   showBuyNow = false,
   stickyBar = false,
+  signedIn = false,
+  buyNow,
 }: {
   productId: string;
   available: number;
@@ -36,6 +41,10 @@ export function AddToCartForm({
   priceLabel?: string;
   showBuyNow?: boolean;
   stickyBar?: boolean;
+  /** Signed-out shoppers are sent to sign in first (and back here). */
+  signedIn?: boolean;
+  /** Server action that reserves stock and returns a Stripe Checkout URL. */
+  buyNow?: (lines: CartLineInput[]) => Promise<ActionResult<{ url: string }>>;
 }) {
   const cart = useCart();
   const router = useRouter();
@@ -43,6 +52,7 @@ export function AddToCartForm({
   const [added, setAdded] = useState<number | null>(null);
   const actionsRef = useRef<HTMLDivElement>(null);
   const [actionsVisible, setActionsVisible] = useState(true);
+  const [buying, startBuying] = useTransition();
 
   const limit = maxSelectableQuantity(available);
   const inCart = cart.hydrated ? cart.quantityOf(productId) : 0;
@@ -87,11 +97,21 @@ export function AddToCartForm({
   }
 
   function onBuyNow() {
-    if (allInCart) {
-      router.push("/cart");
+    if (!buyNow) return;
+    if (!signedIn) {
+      router.push(`/sign-in?next=${encodeURIComponent(`/products/${productId}`)}`);
       return;
     }
-    if (addSelected()) router.push("/cart");
+    const units = Math.min(quantity, Math.max(limit, 1));
+    startBuying(async () => {
+      const result = await buyNow([{ productId, quantity: units }]);
+      if (result.ok) {
+        window.location.assign(result.data.url);
+        return;
+      }
+      toast.error(result.error);
+      router.refresh();
+    });
   }
 
   const addLabel = outOfStock ? "Sold out" : "Add to cart";
@@ -118,15 +138,16 @@ export function AddToCartForm({
             <ShoppingBag aria-hidden="true" />
             {addLabel}
           </Button>
-          {showBuyNow && !outOfStock ? (
+          {showBuyNow && buyNow && !outOfStock ? (
             <Button
               type="button"
               onClick={onBuyNow}
-              disabled={!cart.hydrated}
+              disabled={buying}
+              aria-busy={buying || undefined}
               className="h-12 w-full rounded-md text-sm font-semibold"
             >
               <Zap aria-hidden="true" />
-              {allInCart ? "Go to cart" : "Buy now"}
+              {buying ? "Redirecting to checkout…" : "Buy now"}
             </Button>
           ) : null}
         </div>

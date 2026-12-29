@@ -4,6 +4,8 @@ import { notFound, unstable_rethrow } from "next/navigation";
 import { Suspense } from "react";
 import { CreditCard, PackageCheck, RotateCcw } from "lucide-react";
 import { AddToCartForm } from "@/components/cart/add-to-cart-form";
+import { getSessionUser } from "@/lib/auth/session";
+import { startCheckoutAction } from "@/app/checkout/actions";
 import { Container } from "@/components/layout/container";
 import { StockStatus } from "@/components/products/availability-badge";
 import { ProductDetails, type DetailSection } from "@/components/products/product-details";
@@ -155,7 +157,7 @@ function RelatedSkeleton() {
 }
 
 export default async function ProductPage({ params }: PageProps) {
-  const product = await loadProduct((await params).id);
+  const [product, user] = await Promise.all([loadProduct((await params).id), getSessionUser()]);
   if (!product) notFound();
 
   const priceLabel = formatMoney(product.priceMinor, product.currency);
@@ -229,6 +231,8 @@ export default async function ProductPage({ params }: PageProps) {
               priceLabel={priceLabel}
               showBuyNow
               stickyBar
+              signedIn={user !== null}
+              buyNow={startCheckoutAction}
             />
 
             <ul className="flex flex-col gap-2.5 rounded-md bg-muted/60 p-4 text-sm">
