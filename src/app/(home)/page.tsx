@@ -149,7 +149,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
                       alt=""
                       aspect="square"
                       zoom
-                      priority={index < 3}
+                      priority={newIn.length === 0 && index < 3}
                       sizes="(min-width: 1024px) 33vw, 50vw"
                       className="rounded-none"
                     />
