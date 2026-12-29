@@ -18,10 +18,16 @@ import { loadLineImages } from "@/app/orders/_lib/line-images";
 export const metadata: Metadata = { title: "Order confirmation" };
 export const dynamic = "force-dynamic";
 
-type PageProps = { searchParams: Promise<Record<string, string | string[] | undefined>> };
+type PageProps = {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+};
 
 /** Statuses that mean the payment was captured (the cart can be emptied). */
-const PAID_OR_LATER: ReadonlySet<OrderStatus> = new Set(["paid", "fulfilled", "refunded"]);
+const PAID_OR_LATER: ReadonlySet<OrderStatus> = new Set([
+  "paid",
+  "fulfilled",
+  "refunded",
+]);
 
 /**
  * Landing page after Stripe Checkout. Read-only: the order only becomes paid
@@ -34,41 +40,68 @@ export default async function CheckoutSuccessPage({ searchParams }: PageProps) {
   const { user, supabase } = await requireUserPage(selfPath);
   if (!isId(orderId)) notFound();
 
-  const order = await new CustomerOrderRepository(supabase).getForUser(user.id, orderId);
+  const order = await new CustomerOrderRepository(supabase).getForUser(
+    user.id,
+    orderId,
+  );
   if (!order) notFound();
   const images = await loadLineImages(supabase, order.items);
 
   const paid = PAID_OR_LATER.has(order.status);
   const pending = order.status === "pending_payment";
   const cancelled = order.status === "cancelled";
+  const fulfilled = order.status === "fulfilled";
+  const refunded = order.status === "refunded";
   const shortId = order.id.slice(0, 8);
 
-  const nextSteps = paid
+  const nextSteps = fulfilled
     ? [
-        "Your payment was confirmed by Stripe.",
-        "Follow fulfilment and any status changes in My orders.",
+        "Your order has been fulfilled and is on its way.",
+        "You can review it any time in My orders.",
       ]
-    : pending
+    : refunded
       ? [
-          "Stripe confirms the payment to us directly; this usually takes a few seconds.",
-          "Refresh this page to see the latest status.",
-          "If you left checkout before paying, you can pay or cancel from My orders.",
+          "Your payment has been refunded to the card you used.",
+          "Refunds usually reach your account within 5–10 working days.",
         ]
-      : [
-          "You were not charged for this order.",
-          "Your cart has been kept so you can try again.",
-        ];
+      : paid
+        ? [
+            "Your payment was confirmed by Stripe.",
+            "Follow fulfilment and any status changes in My orders.",
+          ]
+        : pending
+          ? [
+              "Stripe confirms the payment to us directly; this usually takes a few seconds.",
+              "Refresh this page to see the latest status.",
+              "If you left checkout before paying, you can pay or cancel from My orders.",
+            ]
+          : [
+              "You were not charged for this order.",
+              "Your cart has been kept so you can try again.",
+            ];
 
   return (
     <Container size="narrow" className="py-12 sm:py-16">
-      <article aria-labelledby="confirmation-heading" className="flex flex-col gap-10">
+      <article
+        aria-labelledby="confirmation-heading"
+        className="flex flex-col gap-10"
+      >
         {paid ? (
-          <ClearCart orderId={order.id} productIds={order.items.map((item) => item.productId)} />
+          <ClearCart
+            orderId={order.id}
+            productIds={order.items.map((item) => item.productId)}
+          />
         ) : null}
 
         <header className="flex flex-col items-center gap-5 text-center">
-          <ConfirmationIcon state={paid ? "paid" : cancelled ? "cancelled" : "pending"} />
-          <div className="flex flex-col items-center gap-3" role="status" aria-live="polite">
+          <ConfirmationIcon
+            state={paid ? "paid" : cancelled ? "cancelled" : "pending"}
+          />
+          <div
+            className="flex flex-col items-center gap-3"
+            role="status"
+            aria-live="polite"
+          >
             <p className="text-xs font-medium tracking-wider text-muted-foreground uppercase">
               Order <span className="font-mono">#{shortId}</span>
             </p>
@@ -76,17 +109,28 @@ export default async function CheckoutSuccessPage({ searchParams }: PageProps) {
               id="confirmation-heading"
               className="text-3xl font-semibold tracking-tight text-balance sm:text-4xl"
             >
-              {paid
-                ? "Thank you, your order is confirmed"
-                : cancelled
-                  ? "This order was cancelled"
-                  : "We're confirming your payment"}
+              {fulfilled
+                ? "Your order has been fulfilled"
+                : refunded
+                  ? "Your order was refunded"
+                  : paid
+                    ? "Thank you, your order is confirmed"
+                    : cancelled
+                      ? "This order was cancelled"
+                      : "We're confirming your payment"}
             </h1>
             <p className="max-w-md text-sm text-pretty text-muted-foreground">
-              {paid ? (
+              {fulfilled ? (
+                "We've packed and dispatched everything in this order."
+              ) : refunded ? (
+                "The payment for this order has been returned to you."
+              ) : paid ? (
                 <>
                   Payment received for{" "}
-                  <span className="font-medium text-foreground">{order.customerEmail}</span>.
+                  <span className="font-medium text-foreground">
+                    {order.customerEmail}
+                  </span>
+                  .
                 </>
               ) : cancelled ? (
                 "The reserved items have been released."
@@ -108,7 +152,10 @@ export default async function CheckoutSuccessPage({ searchParams }: PageProps) {
 
         <OrderProgress status={order.status} />
 
-        <section aria-labelledby="next-steps-heading" className="rounded-lg bg-muted/50 p-5 sm:p-6">
+        <section
+          aria-labelledby="next-steps-heading"
+          className="rounded-lg bg-muted/50 p-5 sm:p-6"
+        >
           <h2 id="next-steps-heading" className="text-base font-semibold">
             What happens next
           </h2>
@@ -127,8 +174,14 @@ export default async function CheckoutSuccessPage({ searchParams }: PageProps) {
           </ol>
         </section>
 
-        <section aria-labelledby="summary-heading" className="rounded-lg border bg-card p-5 sm:p-6">
-          <h2 id="summary-heading" className="mb-5 text-lg font-semibold tracking-tight">
+        <section
+          aria-labelledby="summary-heading"
+          className="rounded-lg border bg-card p-5 sm:p-6"
+        >
+          <h2
+            id="summary-heading"
+            className="mb-5 text-lg font-semibold tracking-tight"
+          >
             Order summary
           </h2>
           <OrderItems
