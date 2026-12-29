@@ -24,7 +24,7 @@ export async function generateMetadata({ searchParams }: SearchPageProps): Promi
 
 export default async function SearchPage({ searchParams }: SearchPageProps) {
   const catalog = new CatalogRepository(await createSupabaseServerClient());
-  const [params, products, categories] = await Promise.all([searchParams, catalog.listActive(), catalog.listCategories()]);
+  const [params, products, categories] = await Promise.all([searchParams, catalog.listActive(), catalog.listShopCategories()]);
   const term = normaliseSearchTerm(firstParam(params.q));
   const results = term ? searchProducts(products, term) : [];
 

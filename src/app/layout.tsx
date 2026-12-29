@@ -43,7 +43,7 @@ export const viewport: Viewport = {
 /** Navigation must never take the whole site down: on failure the category nav is simply omitted. */
 async function loadNavCategories(): Promise<NavCategory[]> {
   try {
-    const categories = await new CatalogRepository(await createSupabaseServerClient()).listCategories();
+    const categories = await new CatalogRepository(await createSupabaseServerClient()).listShopCategories();
     return categories.map(({ slug, name }) => ({ slug, name }));
   } catch (error) {
     // Let Next.js control-flow signals (dynamic rendering, redirects) through.

@@ -19,7 +19,7 @@ interface CategoryPageProps {
 
 /** Shared by generateMetadata and the page within one request. */
 const loadCategory = cache(async (slug: string) => {
-  const categories = await new CatalogRepository(await createSupabaseServerClient()).listCategories();
+  const categories = await new CatalogRepository(await createSupabaseServerClient()).listShopCategories();
   return categories.find((category) => category.slug === slug) ?? null;
 });
 

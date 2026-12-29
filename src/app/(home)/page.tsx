@@ -24,7 +24,7 @@ const HERO_IMAGE_SIZES = "100vw";
 
 export default async function HomePage({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
   const catalog = new CatalogRepository(await createSupabaseServerClient());
-  const [{ error }, products, categories] = await Promise.all([searchParams, catalog.listActive(), catalog.listCategories()]);
+  const [{ error }, products, categories] = await Promise.all([searchParams, catalog.listActive(), catalog.listShopCategories()]);
 
   const withImage = products.filter((product): product is StorefrontProduct & { imageUrl: string } => Boolean(product.imageUrl));
   const hero = withImage.find((product) => product.available > 0) ?? withImage[0] ?? null;

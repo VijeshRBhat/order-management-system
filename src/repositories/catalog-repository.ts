@@ -33,13 +33,18 @@ export class CatalogRepository {
       .order("sort_order")
       .order("name");
     if (error) throw fromPostgrestError(error, "catalog.listCategories");
-    return data.map((row) => ({
-      id: row.id,
-      slug: row.slug,
-      name: row.name,
-      description: row.description,
-      sortOrder: row.sort_order,
-    }));
+    return data.map(toCategory);
+  }
+
+  /** Storefront categories: only those with at least one active product, so emptied ones disappear. */
+  async listShopCategories(): Promise<Category[]> {
+    const [categories, { data, error }] = await Promise.all([
+      this.listCategories(),
+      this.client.from("products").select("category_id").eq("active", true).not("category_id", "is", null),
+    ]);
+    if (error) throw fromPostgrestError(error, "catalog.listShopCategories");
+    const used = new Set(data.map((row) => row.category_id));
+    return categories.filter((category) => used.has(category.id));
   }
 
   async getById(id: string): Promise<StorefrontProduct | null> {
@@ -77,4 +82,14 @@ function toStorefrontProduct(row: StorefrontRow): StorefrontProduct {
         ? { slug: row.category_slug, name: row.category_name }
         : null,
   };
+}
+
+function toCategory(row: {
+  id: string;
+  slug: string;
+  name: string;
+  description: string;
+  sort_order: number;
+}): Category {
+  return { id: row.id, slug: row.slug, name: row.name, description: row.description, sortOrder: row.sort_order };
 }
