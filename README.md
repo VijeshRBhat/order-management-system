@@ -153,6 +153,12 @@ npm run test:db     # applies every migration to in-process Postgres (PGlite) an
 npm run build
 ```
 
+PGlite has a single connection, so `test:db` cannot run two transactions in parallel. For a real
+concurrency check against your Supabase project, run `npm run race-test`. It creates temporary
+products and 10 confirmed test users, fires simultaneous `create_order` calls (last unit, 3 units,
+and two products locked in opposite order), asserts that stock is never oversold and no deadlock
+occurs, then deletes everything it created.
+
 ## Deploying to Vercel
 
 1. Push the repository to GitHub and import it in Vercel. Framework preset: Next.js.
