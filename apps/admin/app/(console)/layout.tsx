@@ -32,7 +32,7 @@ export default async function ConsoleLayout({ children }: { children: ReactNode 
       <main id="main-content" tabIndex={-1} className="relative min-w-0 flex-1 focus:outline-none">
         <div aria-hidden="true" className="bg-aurora pointer-events-none absolute inset-x-0 top-0 h-72 opacity-40" />
         {/* Desktop theme switch, top-right; on mobile it sits in the top bar. */}
-        <div className="relative hidden justify-end px-6 pt-4 lg:flex">
+        <div className="absolute top-2 right-4 z-10 hidden lg:block">
           <ThemeToggle />
         </div>
         <Container className="relative space-y-8 py-8 sm:py-10">{children}</Container>
