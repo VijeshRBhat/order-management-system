@@ -2,6 +2,7 @@
 
 import { LayoutDashboard, LogOut, Package } from "lucide-react";
 import Link from "next/link";
+import { useCart } from "@/components/cart/cart-provider";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import {
@@ -28,6 +29,7 @@ function initialsOf(name: string): string {
 }
 
 export function UserMenu({ displayName, email, isAdmin, signOutAction }: UserMenuProps) {
+  const { clear: clearCart } = useCart();
   const name = displayName ?? email;
 
   return (
@@ -65,8 +67,9 @@ export function UserMenu({ displayName, email, isAdmin, signOutAction }: UserMen
           ) : null}
         </DropdownMenuGroup>
         <DropdownMenuSeparator />
-        {/* POST form submit; the menu stays open so the submission is not interrupted by unmounting. */}
-        <form action={signOutAction}>
+        {/* POST form submit; the menu stays open so the submission is not interrupted by unmounting.
+            The cart lives in localStorage, so empty it to stop it carrying over to the next account. */}
+        <form action={signOutAction} onSubmit={clearCart}>
           <DropdownMenuItem asChild className="w-full px-2 py-1.5" onSelect={(event) => event.preventDefault()}>
             <button type="submit">
               <LogOut aria-hidden="true" />
