@@ -72,7 +72,7 @@ export function OrderItems({
         </div>
         <div className="flex justify-between">
           <dt className="text-muted-foreground">Tax and shipping</dt>
-          <dd className="text-muted-foreground">Not charged in this demo</dd>
+          <dd className="text-muted-foreground">Free</dd>
         </div>
         <div className="flex items-baseline justify-between border-t pt-3">
           <dt className="font-semibold">Total</dt>

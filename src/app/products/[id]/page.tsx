@@ -86,9 +86,9 @@ function detailSections(product: StorefrontProduct): DetailSection[] {
       title: "Payment and checkout",
       body: (
         <ul className="list-disc space-y-1.5 pl-5">
-          <li>Secure payment by Stripe (test mode). No real money is taken.</li>
+          <li>Secure payment by Stripe.</li>
           <li>Prices and stock are confirmed on the server when you check out.</li>
-          <li>No tax or shipping is charged in this demo.</li>
+          <li>Free shipping on all orders.</li>
         </ul>
       ),
     },
@@ -108,7 +108,7 @@ function detailSections(product: StorefrontProduct): DetailSection[] {
 }
 
 const HIGHLIGHTS = [
-  { icon: CreditCard, text: "Secure payment by Stripe (test mode)" },
+  { icon: CreditCard, text: "Secure payment by Stripe" },
   { icon: PackageCheck, text: "Stock reserved while you pay" },
   { icon: RotateCcw, text: "Cancel unpaid orders any time" },
 ] as const;

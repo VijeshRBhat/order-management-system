@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { AuthCard } from "@/components/auth/auth-card";
+import { GoogleButton } from "@/components/auth/google-button";
+import { signInWithGoogleAction } from "../oauth/actions";
 import { AuthLink } from "@/components/auth/auth-link";
 import { SignUpForm } from "@/components/auth/sign-up-form";
 import { getSessionUser } from "@/lib/auth/session";
@@ -31,6 +33,7 @@ export default async function SignUpPage({ searchParams }: SignUpPageProps) {
         </p>
       }
     >
+      <GoogleButton action={signInWithGoogleAction} next={next} />
       <SignUpForm action={signUpAction} next={next} passwordMinLength={PASSWORD_MIN_LENGTH} />
     </AuthCard>
   );

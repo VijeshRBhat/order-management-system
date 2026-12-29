@@ -10,7 +10,7 @@ export interface ShowcaseProduct {
 
 const PERKS = [
   { icon: History, text: "Full status history on every order" },
-  { icon: CreditCard, text: "Secure payment by Stripe (test mode)" },
+  { icon: CreditCard, text: "Secure payment by Stripe" },
 ] as const;
 
 /**

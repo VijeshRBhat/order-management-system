@@ -181,7 +181,7 @@ export function CartView({
             </div>
           </dl>
           <p className="text-xs text-muted-foreground">
-            No tax or shipping is charged in this demo. Prices and stock are confirmed when you
+            Free shipping on all orders. Prices and stock are confirmed when you
             check out.
           </p>
           {hasProblems ? (
@@ -223,7 +223,7 @@ export function CartView({
           ) : null}
           <p className="flex items-center justify-center gap-1.5 text-xs text-muted-foreground">
             <ShieldCheck className="size-3.5" aria-hidden="true" />
-            Secure payment by Stripe (test mode)
+            Secure payment by Stripe
           </p>
         </aside>
       </div>

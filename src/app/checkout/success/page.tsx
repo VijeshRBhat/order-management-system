@@ -45,7 +45,7 @@ export default async function CheckoutSuccessPage({ searchParams }: PageProps) {
 
   const nextSteps = paid
     ? [
-        "Your payment was confirmed by Stripe (test mode).",
+        "Your payment was confirmed by Stripe.",
         "The items you bought have been removed from your cart.",
         "Follow fulfilment and any status changes in My orders.",
       ]

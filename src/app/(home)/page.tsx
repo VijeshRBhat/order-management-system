@@ -24,7 +24,7 @@ const FEATURES = [
   {
     icon: ShieldCheck,
     title: "Secure Stripe checkout",
-    body: "Card details go straight to Stripe and never touch our servers. Test mode only.",
+    body: "Card details go straight to Stripe and never touch our servers.",
   },
   {
     icon: Timer,
@@ -94,7 +94,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
               Everyday goods, considered.
             </h1>
             <p className={hero ? "mt-5 max-w-md text-base text-pretty text-white/85 sm:text-lg" : "mt-5 max-w-md text-base text-pretty text-muted-foreground sm:text-lg"}>
-              A small catalogue with live stock and a real checkout flow. Browse, add to cart and pay with a Stripe test card.
+              Everyday essentials with live stock and a fast, secure checkout.
             </p>
             <div className="mt-8 flex flex-col gap-3 min-[420px]:flex-row">
               <Link

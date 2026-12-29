@@ -16,7 +16,14 @@ const HEAD = "text-xs font-medium tracking-wide text-muted-foreground uppercase"
  * All products, including inactive ones, with current stock on hand. The name link
  * stretches over its row (::after) so the whole row opens the product.
  */
-export function ProductsTable({ products }: { products: AdminProduct[] }) {
+export function ProductsTable({
+  products,
+  categoryNames = new Map(),
+}: {
+  products: AdminProduct[];
+  /** category id -> display name */
+  categoryNames?: ReadonlyMap<string, string>;
+}) {
   if (products.length === 0) {
     return (
       <EmptyState
@@ -39,6 +46,7 @@ export function ProductsTable({ products }: { products: AdminProduct[] }) {
         <TableRow className="hover:bg-transparent">
           <TableHead scope="col" className={cn(HEAD, "pl-5")}>Product</TableHead>
           <TableHead scope="col" className={HEAD}>SKU</TableHead>
+          <TableHead scope="col" className={HEAD}>Category</TableHead>
           <TableHead scope="col" className={cn(HEAD, "text-right")}>Price</TableHead>
           <TableHead scope="col" className={HEAD}>On hand</TableHead>
           <TableHead scope="col" className={HEAD}>Status</TableHead>
@@ -62,6 +70,9 @@ export function ProductsTable({ products }: { products: AdminProduct[] }) {
               </span>
             </th>
             <TableCell className="py-3 font-mono text-xs text-muted-foreground">{product.sku}</TableCell>
+            <TableCell className="py-3 text-sm text-muted-foreground">
+              {(product.categoryId && categoryNames.get(product.categoryId)) ?? "Uncategorised"}
+            </TableCell>
             <TableCell className="py-3 text-right font-medium tabular-nums">
               {formatMoney(product.priceMinor, product.currency)}
             </TableCell>

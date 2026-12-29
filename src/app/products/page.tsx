@@ -11,21 +11,25 @@ export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "Shop all",
-  description: "Every product in the FastCart demo store, with live stock.",
+  description: "Every product at FastCart, with live stock.",
 };
 
 export default async function ProductsPage({ searchParams }: { searchParams: Promise<RawSearchParams> }) {
   const catalog = new CatalogRepository(await createSupabaseServerClient());
   const [params, products, categories] = await Promise.all([searchParams, catalog.listActive(), catalog.listCategories()]);
 
+  const query = parseListingQuery(params);
+  const activeCategory = categories.find((category) => category.slug === query.category);
+  const heading = activeCategory?.name ?? "Shop all";
+
   return (
     <ProductListing
       basePath="/products"
-      title="Shop all"
+      title={heading}
       description="The full catalogue. Stock levels are live, so what you see is what can be ordered."
-      breadcrumbs={[{ label: "Home", href: "/" }, { label: "Shop all" }]}
+      breadcrumbs={[{ label: "Home", href: "/" }, activeCategory ? { label: "Shop all", href: "/products" } : { label: "Shop all" }, ...(activeCategory ? [{ label: activeCategory.name }] : [])]}
       products={products}
-      query={parseListingQuery(params)}
+      query={query}
       categories={categories}
       emptyState={
         <EmptyState

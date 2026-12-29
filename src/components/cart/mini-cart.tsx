@@ -114,7 +114,7 @@ export function MiniCart({
           <Price amountMinor={subtotal} currency={currency} className="text-lg font-semibold" />
         </div>
         <p className="text-xs text-muted-foreground">
-          No tax or shipping is charged in this demo. Prices and stock are confirmed at checkout.
+          Free shipping on all orders. Prices and stock are confirmed at checkout.
         </p>
         {hasProblems ? (
           <p role="status" className="text-xs font-medium text-destructive">
@@ -147,7 +147,7 @@ export function MiniCart({
         </div>
         <p className="flex items-center justify-center gap-1.5 text-xs text-muted-foreground">
           <ShieldCheck className="size-3.5" aria-hidden="true" />
-          Secure payment by Stripe (test mode)
+          Secure payment by Stripe
         </p>
       </SheetFooter>
     </>
