@@ -38,7 +38,11 @@ function FieldLabel({ id, label, required }: { id: string; label: string; requir
   return (
     <Label htmlFor={id} className="gap-1 text-foreground">
       {label}
-      {required ? <span className="text-xs font-normal text-muted-foreground">(required)</span> : null}
+      {required ? (
+        <span aria-hidden="true" className="text-destructive">
+          *
+        </span>
+      ) : null}
     </Label>
   );
 }
