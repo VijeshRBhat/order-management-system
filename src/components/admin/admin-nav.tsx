@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeft, LayoutDashboard, Menu, Package, Receipt, type LucideIcon } from "lucide-react";
+import { ExternalLink, LayoutDashboard, LogOut, Menu, Package, Receipt, type LucideIcon } from "lucide-react";
 import { motion, useReducedMotion } from "motion/react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -21,14 +21,14 @@ interface NavItem {
   href: string;
   label: string;
   icon: LucideIcon;
-  /** Dashboard is only current on /admin itself, not on every admin page. */
+  /** Dashboard is only current on / itself, not on every admin page. */
   exact?: boolean;
 }
 
 const ITEMS: readonly NavItem[] = [
-  { href: "/admin", label: "Dashboard", icon: LayoutDashboard, exact: true },
-  { href: "/admin/orders", label: "Orders", icon: Receipt },
-  { href: "/admin/products", label: "Products", icon: Package },
+  { href: "/", label: "Dashboard", icon: LayoutDashboard, exact: true },
+  { href: "/orders", label: "Orders", icon: Receipt },
+  { href: "/products", label: "Products", icon: Package },
 ];
 
 function isCurrent(pathname: string, item: NavItem): boolean {
@@ -40,7 +40,7 @@ const FOCUS_RING =
 
 function Brand() {
   return (
-    <Link href="/admin" className={cn("flex items-center gap-2.5 rounded-lg px-2 py-1.5", FOCUS_RING)}>
+    <Link href="/" className={cn("flex items-center gap-2.5 rounded-lg px-2 py-1.5", FOCUS_RING)}>
       <LogoMark />
       <span className="flex flex-col leading-tight">
         <span className="text-sm font-semibold tracking-tight">Parcel</span>
@@ -101,24 +101,48 @@ function NavLinks({ layoutGroup, onNavigate }: { layoutGroup: string; onNavigate
   );
 }
 
-function BackToStore({ onNavigate }: { onNavigate?: () => void }) {
+/** Account details shared by the sidebar and the mobile sheet. */
+export interface AdminNavProps {
+  /** Email of the signed-in admin, shown above the sign-out button. */
+  email: string;
+  /** Absolute URL of the storefront (a separate deployment and origin). */
+  storefrontUrl: string;
+  /** POST-only server action; sign-out is never a GET link. */
+  signOutAction: () => Promise<void>;
+}
+
+const FOOTER_ITEM =
+  "flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm text-muted-foreground transition-colors hover:bg-sidebar-accent/60 hover:text-sidebar-foreground";
+
+function AccountFooter({ email, storefrontUrl, signOutAction, onNavigate }: AdminNavProps & { onNavigate?: () => void }) {
   return (
-    <Link
-      href="/"
-      onClick={onNavigate}
-      className={cn(
-        "flex items-center gap-2 rounded-lg px-3 py-2 text-sm text-muted-foreground transition-colors hover:bg-sidebar-accent/60 hover:text-sidebar-foreground",
-        FOCUS_RING,
-      )}
-    >
-      <ArrowLeft aria-hidden="true" className="size-4" />
-      Back to store
-    </Link>
+    <div className="space-y-1">
+      <p className="truncate px-3 pb-1 text-xs text-muted-foreground" title={email}>
+        Signed in as <span className="font-medium text-sidebar-foreground">{email}</span>
+      </p>
+      <a
+        href={storefrontUrl}
+        target="_blank"
+        rel="noopener noreferrer"
+        onClick={onNavigate}
+        className={cn(FOOTER_ITEM, FOCUS_RING)}
+      >
+        <ExternalLink aria-hidden="true" className="size-4" />
+        View storefront
+        <span className="sr-only">(opens in a new tab)</span>
+      </a>
+      <form action={signOutAction}>
+        <button type="submit" className={cn(FOOTER_ITEM, FOCUS_RING)}>
+          <LogOut aria-hidden="true" className="size-4" />
+          Sign out
+        </button>
+      </form>
+    </div>
   );
 }
 
 /** Desktop sidebar (lg and up). */
-export function AdminSidebar() {
+export function AdminSidebar(props: AdminNavProps) {
   return (
     <div className="flex h-full flex-col gap-6 p-4">
       <Brand />
@@ -129,14 +153,14 @@ export function AdminSidebar() {
         <NavLinks layoutGroup="sidebar" />
       </nav>
       <div className="border-t border-sidebar-border pt-4">
-        <BackToStore />
+        <AccountFooter {...props} />
       </div>
     </div>
   );
 }
 
 /** Mobile top bar with the same navigation in a sheet (below lg). */
-export function AdminMobileNav() {
+export function AdminMobileNav(props: AdminNavProps) {
   const [open, setOpen] = useState(false);
   const close = () => setOpen(false);
 
@@ -158,7 +182,7 @@ export function AdminMobileNav() {
             <NavLinks layoutGroup="sheet" onNavigate={close} />
           </nav>
           <div className="border-t border-sidebar-border p-3">
-            <BackToStore onNavigate={close} />
+            <AccountFooter {...props} onNavigate={close} />
           </div>
         </SheetContent>
       </Sheet>

@@ -76,13 +76,13 @@ export function PendingOrderActions({ orderId, resumeCheckout, cancelOrder }: Pe
 
   return (
     <div className="flex flex-col gap-2 sm:flex-row">
-      <Button type="button" size="lg" onClick={pay} disabled={pending} className="rounded-xl">
+      <Button type="button" size="lg" onClick={pay} disabled={pending} className="h-11 rounded-md px-5">
         {busy === "pay" ? <Loader2 className="animate-spin" aria-hidden="true" /> : <CreditCard aria-hidden="true" />}
         {busy === "pay" ? "Opening Stripe…" : "Pay now"}
       </Button>
       <AlertDialog>
         <AlertDialogTrigger asChild>
-          <Button type="button" size="lg" variant="outline" disabled={pending} className="rounded-xl">
+          <Button type="button" size="lg" variant="outline" disabled={pending} className="h-11 rounded-md px-5">
             {busy === "cancel" ? <Loader2 className="animate-spin" aria-hidden="true" /> : <Ban aria-hidden="true" />}
             {busy === "cancel" ? "Cancelling…" : "Cancel order"}
           </Button>

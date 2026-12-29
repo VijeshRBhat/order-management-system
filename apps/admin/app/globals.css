@@ -1,0 +1,8 @@
+/*
+ * The admin console reuses the storefront's design tokens and Tailwind setup.
+ * Tailwind scans this app automatically (cwd); the shared components in
+ * ../../../src are added explicitly.
+ */
+@import "../../../src/app/globals.css";
+
+@source "../../../src";

@@ -1,5 +1,14 @@
 import type { OrderStatus, StatusChangeSource } from "@/lib/database.types";
 
+/** A storefront category (public.categories). */
+export interface Category {
+  id: string;
+  slug: string;
+  name: string;
+  description: string;
+  sortOrder: number;
+}
+
 /** Read model shown on the storefront (from get_storefront_products). */
 export interface StorefrontProduct {
   id: string;
@@ -10,6 +19,8 @@ export interface StorefrontProduct {
   currency: string;
   imageUrl: string | null;
   available: number;
+  /** Null when the product has not been filed under a category. */
+  category: { slug: string; name: string } | null;
 }
 
 export interface OrderLine {

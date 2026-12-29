@@ -1,6 +1,6 @@
 "use client";
 
-import { LayoutDashboard, LogOut, Package } from "lucide-react";
+import { ExternalLink, LogOut, Package, UserRound } from "lucide-react";
 import Link from "next/link";
 import { useCart } from "@/components/cart/cart-provider";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
@@ -19,6 +19,8 @@ interface UserMenuProps {
   displayName: string | null;
   email: string;
   isAdmin: boolean;
+  /** External admin app URL; the admin item is shown only to admins when this is set. */
+  adminUrl?: string | null;
   signOutAction: () => Promise<void>;
 }
 
@@ -28,7 +30,11 @@ function initialsOf(name: string): string {
   return letters.toUpperCase();
 }
 
-export function UserMenu({ displayName, email, isAdmin, signOutAction }: UserMenuProps) {
+/**
+ * Account dropdown. The admin item is a convenience only; the admin app
+ * verifies the role server-side.
+ */
+export function UserMenu({ displayName, email, isAdmin, adminUrl, signOutAction }: UserMenuProps) {
   const { clear: clearCart } = useCart();
   const name = displayName ?? email;
 
@@ -37,14 +43,14 @@ export function UserMenu({ displayName, email, isAdmin, signOutAction }: UserMen
       <DropdownMenuTrigger asChild>
         <Button variant="ghost" size="icon-lg" className="rounded-full p-0">
           <Avatar className="size-8">
-            <AvatarFallback className="bg-brand-gradient text-xs font-semibold text-brand-foreground">
+            <AvatarFallback className="bg-foreground text-[11px] font-semibold text-background">
               {initialsOf(name)}
             </AvatarFallback>
           </Avatar>
           <span className="sr-only">Account menu, signed in as {name}</span>
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" sideOffset={8} className="w-64 rounded-xl p-1.5 shadow-lift">
+      <DropdownMenuContent align="end" sideOffset={8} className="w-64 rounded-lg p-1.5 shadow-lift">
         <DropdownMenuLabel className="px-2 py-2 font-normal">
           <p className="truncate text-sm font-medium text-foreground">{name}</p>
           {displayName ? <p className="truncate text-xs text-muted-foreground">{email}</p> : null}
@@ -57,12 +63,14 @@ export function UserMenu({ displayName, email, isAdmin, signOutAction }: UserMen
               My orders
             </Link>
           </DropdownMenuItem>
-          {isAdmin ? (
+          {isAdmin && adminUrl ? (
             <DropdownMenuItem asChild className="px-2 py-1.5">
-              <Link href="/admin">
-                <LayoutDashboard aria-hidden="true" />
+              <a href={adminUrl} rel="noopener">
+                <UserRound aria-hidden="true" />
                 Admin dashboard
-              </Link>
+                <ExternalLink aria-hidden="true" className="ml-auto size-3.5 text-muted-foreground" />
+                <span className="sr-only">(opens the admin app)</span>
+              </a>
             </DropdownMenuItem>
           ) : null}
         </DropdownMenuGroup>

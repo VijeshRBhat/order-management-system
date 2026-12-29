@@ -10,7 +10,7 @@ function ordersHref(status: OrderStatus | undefined, query: string): string {
   if (status) params.set("status", status);
   if (query) params.set("q", query);
   const qs = params.toString();
-  return qs ? `/admin/orders?${qs}` : "/admin/orders";
+  return qs ? `/orders?${qs}` : "/orders";
 }
 
 /**
@@ -70,7 +70,7 @@ export function OrderFilters({
 
       <form
         method="get"
-        action="/admin/orders"
+        action="/orders"
         role="search"
         aria-label="Search orders"
         className="w-full space-y-1.5 xl:max-w-sm"
@@ -102,7 +102,7 @@ export function OrderFilters({
           </Button>
           {query || status ? (
             <Button asChild variant="ghost" size="lg" className="h-9 px-3">
-              <Link href="/admin/orders">
+              <Link href="/orders">
                 <X aria-hidden="true" />
                 Reset
               </Link>

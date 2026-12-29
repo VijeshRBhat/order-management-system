@@ -26,7 +26,7 @@ export function OrdersTable({ orders, filtered }: { orders: OrderSummary[]; filt
         action={
           filtered ? (
             <Button asChild variant="outline">
-              <Link href="/admin/orders">Clear filters</Link>
+              <Link href="/orders">Clear filters</Link>
             </Button>
           ) : null
         }
@@ -64,7 +64,7 @@ export function OrdersTable({ orders, filtered }: { orders: OrderSummary[]; filt
           <TableRow key={order.id} className="group relative">
             <th scope="row" className="py-3 pr-2 pl-5 text-left font-medium whitespace-nowrap">
               <Link
-                href={`/admin/orders/${order.id}`}
+                href={`/orders/${order.id}`}
                 className="rounded font-mono text-xs text-foreground outline-none after:absolute after:inset-0 after:content-[''] focus-visible:after:rounded-md focus-visible:after:ring-3 focus-visible:after:ring-ring/50 focus-visible:after:ring-inset"
               >
                 <span className="sr-only">Order </span>

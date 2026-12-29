@@ -6,12 +6,14 @@ import { isId } from "@/domain/ids";
 import { ClearCart } from "@/components/cart/clear-cart";
 import { Container } from "@/components/layout/container";
 import { ConfirmationIcon } from "@/components/orders/confirmation-icon";
-import { OrderLinesTable } from "@/components/orders/order-lines-table";
+import { OrderItems } from "@/components/orders/order-items";
+import { OrderProgress } from "@/components/orders/order-progress";
 import { StatusBadge } from "@/components/orders/status-badge";
 import { Button } from "@/components/ui/button";
 import type { OrderStatus } from "@/lib/database.types";
 import { requireUserPage } from "@/lib/auth/session";
 import { CustomerOrderRepository } from "@/repositories/customer-order-repository";
+import { loadLineImages } from "@/app/orders/_lib/line-images";
 
 export const metadata: Metadata = { title: "Order confirmation" };
 export const dynamic = "force-dynamic";
@@ -34,111 +36,122 @@ export default async function CheckoutSuccessPage({ searchParams }: PageProps) {
 
   const order = await new CustomerOrderRepository(supabase).getForUser(user.id, orderId);
   if (!order) notFound();
+  const images = await loadLineImages(supabase, order.items);
 
   const paid = PAID_OR_LATER.has(order.status);
   const pending = order.status === "pending_payment";
   const cancelled = order.status === "cancelled";
+  const shortId = order.id.slice(0, 8);
+
+  const nextSteps = paid
+    ? [
+        "Your payment was confirmed by Stripe (test mode).",
+        "The items you bought have been removed from your cart.",
+        "Follow fulfilment and any status changes in My orders.",
+      ]
+    : pending
+      ? [
+          "Stripe confirms the payment to us directly; this usually takes a few seconds.",
+          "Refresh this page to see the latest status.",
+          "If you left checkout before paying, you can pay or cancel from My orders.",
+        ]
+      : [
+          "You were not charged for this order.",
+          "Your cart has been kept so you can try again.",
+        ];
 
   return (
-    <div className="relative isolate overflow-hidden">
-      {paid ? (
-        <div
-          aria-hidden="true"
-          className="absolute inset-x-0 top-0 -z-10 h-[420px] bg-aurora opacity-80 [mask-image:linear-gradient(to_bottom,black,transparent)]"
-        />
-      ) : null}
-      <Container size="narrow" className="py-12 sm:py-16">
-        <article aria-labelledby="confirmation-heading" className="flex flex-col gap-8">
-          {paid ? (
-            <ClearCart orderId={order.id} productIds={order.items.map((item) => item.productId)} />
-          ) : null}
-          <header className="flex flex-col items-center gap-5 text-center animate-fade-up">
-            <ConfirmationIcon state={paid ? "paid" : cancelled ? "cancelled" : "pending"} />
-            <div className="flex flex-col items-center gap-3">
-              <h1
-                id="confirmation-heading"
-                className="text-3xl font-semibold tracking-tight text-balance sm:text-4xl"
-              >
-                {paid
-                  ? "Thank you — your order is confirmed"
-                  : cancelled
-                    ? "Order cancelled"
-                    : "Payment processing"}
-              </h1>
-              <div className="flex flex-wrap items-center justify-center gap-2">
-                <span className="rounded-full border bg-card px-3 py-1 font-mono text-xs text-muted-foreground shadow-soft">
-                  Order #{order.id.slice(0, 8)}
-                </span>
-                <StatusBadge status={order.status} />
-              </div>
-            </div>
-          </header>
+    <Container size="narrow" className="py-12 sm:py-16">
+      <article aria-labelledby="confirmation-heading" className="flex flex-col gap-10">
+        {paid ? (
+          <ClearCart orderId={order.id} productIds={order.items.map((item) => item.productId)} />
+        ) : null}
 
+        <header className="flex flex-col items-center gap-5 text-center">
+          <ConfirmationIcon state={paid ? "paid" : cancelled ? "cancelled" : "pending"} />
+          <div className="flex flex-col items-center gap-3" role="status" aria-live="polite">
+            <p className="text-xs font-medium tracking-wider text-muted-foreground uppercase">
+              Order <span className="font-mono">#{shortId}</span>
+            </p>
+            <h1
+              id="confirmation-heading"
+              className="text-3xl font-semibold tracking-tight text-balance sm:text-4xl"
+            >
+              {paid
+                ? "Thank you, your order is confirmed"
+                : cancelled
+                  ? "This order was cancelled"
+                  : "We're confirming your payment"}
+            </h1>
+            <p className="max-w-md text-sm text-pretty text-muted-foreground">
+              {paid ? (
+                <>
+                  Payment received for{" "}
+                  <span className="font-medium text-foreground">{order.customerEmail}</span>.
+                </>
+              ) : cancelled ? (
+                "The reserved items have been released."
+              ) : (
+                "Payment processing. The order is marked paid as soon as Stripe confirms it."
+              )}
+            </p>
+            <StatusBadge status={order.status} />
+          </div>
           {pending ? (
-            <div
-              role="status"
-              className="flex flex-col gap-3 rounded-2xl border border-warning/30 bg-warning/10 p-4 text-sm text-warning-foreground sm:flex-row sm:items-center sm:justify-between"
-            >
-              <p className="flex items-start gap-2.5">
-                <span aria-hidden="true" className="relative mt-1.5 flex size-2 shrink-0">
-                  <span className="absolute inline-flex size-full animate-ping rounded-full bg-warning opacity-75" />
-                  <span className="relative inline-flex size-2 rounded-full bg-warning" />
-                </span>
-                Payment processing — confirmation arrives from Stripe. This usually takes a few
-                seconds.
-              </p>
-              <Button asChild variant="outline" size="sm" className="shrink-0 rounded-full">
-                <Link href={selfPath}>
-                  <RefreshCw aria-hidden="true" />
-                  Refresh status
-                </Link>
-              </Button>
-            </div>
-          ) : null}
-          {cancelled ? (
-            <p
-              role="status"
-              className="rounded-2xl border bg-muted/60 p-4 text-center text-sm text-muted-foreground"
-            >
-              This order was cancelled and was not charged. Your cart has been kept so you can try
-              again.
-            </p>
-          ) : null}
-          {paid ? (
-            <p className="text-center text-sm text-muted-foreground">
-              Payment received for the account{" "}
-              <span className="font-medium text-foreground">{order.customerEmail}</span>. You can
-              track this order in My orders.
-            </p>
-          ) : null}
-
-          <section
-            aria-labelledby="summary-heading"
-            className="rounded-2xl border bg-card p-5 shadow-soft sm:p-6"
-          >
-            <h2 id="summary-heading" className="mb-4 text-lg font-semibold tracking-tight">
-              Order <span className="font-mono">#{order.id.slice(0, 8)}</span>
-            </h2>
-            <OrderLinesTable
-              items={order.items}
-              totalMinor={order.totalMinor}
-              currency={order.currency}
-            />
-          </section>
-
-          <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-center">
-            <Button asChild variant="outline" className="h-11 rounded-full px-6">
-              <Link href="/">Continue shopping</Link>
-            </Button>
-            <Button asChild className="h-11 rounded-full px-6">
-              <Link href={`/orders/${order.id}`}>
-                View order details
-                <ArrowRight aria-hidden="true" />
+            <Button asChild variant="outline" className="h-11 rounded-md px-5">
+              <Link href={selfPath}>
+                <RefreshCw aria-hidden="true" />
+                Refresh status
               </Link>
             </Button>
-          </div>
-        </article>
-      </Container>
-    </div>
+          ) : null}
+        </header>
+
+        <OrderProgress status={order.status} />
+
+        <section aria-labelledby="next-steps-heading" className="rounded-lg bg-muted/50 p-5 sm:p-6">
+          <h2 id="next-steps-heading" className="text-base font-semibold">
+            What happens next
+          </h2>
+          <ol className="mt-3 flex flex-col gap-2 text-sm text-muted-foreground">
+            {nextSteps.map((step, index) => (
+              <li key={step} className="flex gap-3">
+                <span
+                  aria-hidden="true"
+                  className="flex size-5 shrink-0 items-center justify-center rounded-full bg-foreground text-[11px] font-semibold text-background"
+                >
+                  {index + 1}
+                </span>
+                {step}
+              </li>
+            ))}
+          </ol>
+        </section>
+
+        <section aria-labelledby="summary-heading" className="rounded-lg border bg-card p-5 sm:p-6">
+          <h2 id="summary-heading" className="mb-5 text-lg font-semibold tracking-tight">
+            Order summary
+          </h2>
+          <OrderItems
+            items={order.items}
+            totalMinor={order.totalMinor}
+            currency={order.currency}
+            images={images}
+          />
+        </section>
+
+        <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-center">
+          <Button asChild variant="outline" className="h-11 rounded-md px-6">
+            <Link href="/products">Continue shopping</Link>
+          </Button>
+          <Button asChild className="h-11 rounded-md px-6">
+            <Link href={`/orders/${order.id}`}>
+              View order details
+              <ArrowRight aria-hidden="true" />
+            </Link>
+          </Button>
+        </div>
+      </article>
+    </Container>
   );
 }

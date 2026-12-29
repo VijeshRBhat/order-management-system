@@ -30,7 +30,7 @@ export function problemMessage(
     case "unavailable":
       return "This product is no longer available. Please remove it.";
     case "out_of_stock":
-      return "Out of stock. Please remove it to continue.";
+      return "Sold out. Please remove it to continue.";
     case "exceeds_stock":
       return `Only ${product?.available ?? 0} left. Please reduce the quantity.`;
   }

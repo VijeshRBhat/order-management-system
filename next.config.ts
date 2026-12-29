@@ -17,15 +17,29 @@ const securityHeaders = [
   },
 ];
 
+/**
+ * The admin console is a separate deployment (apps/admin). Old /admin links and
+ * bookmarks are permanently (308) redirected there. NEXT_PUBLIC_ADMIN_URL is read
+ * at build time; it defaults to the production admin URL.
+ */
+const ADMIN_URL = (process.env.NEXT_PUBLIC_ADMIN_URL || "https://vijesh-order-admin.vercel.app").replace(/\/+$/, "");
+
 const nextConfig: NextConfig = {
   poweredByHeader: false,
-  experimental: {
-    // Product images may be up to 5 MB (enforced server-side); the default
-    // server action body limit is 1 MB. 6 MB leaves room for multipart overhead.
-    serverActions: { bodySizeLimit: "6mb" },
+  images: {
+    // Product images are served from Supabase Storage's public bucket.
+    remotePatterns: [
+      { protocol: "https", hostname: "*.supabase.co", pathname: "/storage/v1/object/public/**" },
+    ],
   },
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
+  },
+  async redirects() {
+    return [
+      { source: "/admin", destination: `${ADMIN_URL}/`, permanent: true },
+      { source: "/admin/:path*", destination: `${ADMIN_URL}/:path*`, permanent: true },
+    ];
   },
 };
 

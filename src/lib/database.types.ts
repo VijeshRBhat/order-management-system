@@ -45,6 +45,7 @@ export interface Database {
           currency: string;
           image_path: string | null;
           active: boolean;
+          category_id: string | null;
           created_at: string;
           updated_at: string;
         };
@@ -56,6 +57,38 @@ export interface Database {
           price_minor?: number;
           image_path?: string | null;
           active?: boolean;
+          category_id?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "products_category_id_fkey";
+            columns: ["category_id"];
+            isOneToOne: false;
+            referencedRelation: "categories";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      categories: {
+        Row: {
+          id: string;
+          slug: string;
+          name: string;
+          description: string;
+          sort_order: number;
+          created_at: string;
+        };
+        Insert: {
+          slug: string;
+          name: string;
+          description?: string;
+          sort_order?: number;
+        };
+        Update: {
+          slug?: string;
+          name?: string;
+          description?: string;
+          sort_order?: number;
         };
         Relationships: [];
       };
@@ -206,6 +239,8 @@ export interface Database {
           currency: string;
           image_path: string | null;
           available: number;
+          category_slug: string | null;
+          category_name: string | null;
         }[];
       };
       create_order: {

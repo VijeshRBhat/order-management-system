@@ -1,42 +1,67 @@
+import { ArrowRight, PackageCheck, ShieldAlert, ShieldCheck, Timer } from "lucide-react";
+import type { Metadata } from "next";
+import Image from "next/image";
 import Link from "next/link";
-import { ArrowDown, ArrowRight, PackageOpen, History, ShieldAlert, ShieldCheck, Zap } from "lucide-react";
 import { Container } from "@/components/layout/container";
-import { HeroCollage, type HeroCollageImage } from "@/components/products/hero-collage";
-import { ProductCard } from "@/components/products/product-card";
-import { ProductGrid, ProductGridItem } from "@/components/products/product-grid";
+import { categoryHref } from "@/components/layout/nav-types";
+import { EmptyState } from "@/components/storefront/empty-state";
+import { ProductCard } from "@/components/storefront/product-card";
+import { ProductMedia } from "@/components/storefront/product-media";
+import { SectionHeading } from "@/components/storefront/section-heading";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { Button } from "@/components/ui/button";
+import type { StorefrontProduct } from "@/domain/types";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { CatalogRepository } from "@/repositories/catalog-repository";
 
 // Availability changes with every order; never serve a cached listing.
 export const dynamic = "force-dynamic";
 
-const TRUST_POINTS = [
-  { icon: ShieldCheck, title: "Secure Stripe checkout", body: "Payments handled end-to-end by Stripe." },
-  { icon: Zap, title: "Real-time stock", body: "Availability updates with every order." },
-  { icon: History, title: "Order history", body: "Follow every order from payment to fulfilment." },
+export const metadata: Metadata = {
+  title: { absolute: "Parcel — everyday goods, considered" },
+};
+
+const FEATURES = [
+  {
+    icon: ShieldCheck,
+    title: "Secure Stripe checkout",
+    body: "Card details go straight to Stripe and never touch our servers. Test mode only.",
+  },
+  {
+    icon: Timer,
+    title: "Live stock",
+    body: "Availability is read at request time and reserved when you check out.",
+  },
+  {
+    icon: PackageCheck,
+    title: "Order tracking",
+    body: "Follow every order from payment through to fulfilment in your account.",
+  },
 ] as const;
 
-export default async function HomePage({
-  searchParams,
-}: {
-  searchParams: Promise<{ error?: string }>;
-}) {
-  const [{ error }, products] = await Promise.all([
-    searchParams,
-    createSupabaseServerClient().then((client) => new CatalogRepository(client).listActive()),
-  ]);
+const HERO_IMAGE_SIZES = "100vw";
 
-  const collage: HeroCollageImage[] = products
-    .flatMap((product) => (product.imageUrl ? [{ src: product.imageUrl, alt: product.name }] : []))
-    .slice(0, 3);
+export default async function HomePage({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
+  const catalog = new CatalogRepository(await createSupabaseServerClient());
+  const [{ error }, products, categories] = await Promise.all([searchParams, catalog.listActive(), catalog.listCategories()]);
+
+  const withImage = products.filter((product): product is StorefrontProduct & { imageUrl: string } => Boolean(product.imageUrl));
+  const hero = withImage.find((product) => product.available > 0) ?? withImage[0] ?? null;
+
+  // One representative photo per category: the first in-stock product with an image.
+  const tiles = categories.flatMap((category) => {
+    const inCategory = withImage.filter((product) => product.category?.slug === category.slug);
+    const cover = inCategory.find((product) => product.available > 0) ?? inCategory[0];
+    const count = products.filter((product) => product.category?.slug === category.slug).length;
+    return cover && count > 0 ? [{ category, cover, count }] : [];
+  });
+
+  const newIn = products.slice(0, 8);
 
   return (
     <>
       {error === "forbidden" ? (
         <Container className="pt-6">
-          <Alert variant="destructive" className="rounded-xl border-destructive/30 bg-destructive/5 px-4 py-3">
+          <Alert variant="destructive" className="rounded-lg border-destructive/30 bg-destructive/5 px-4 py-3">
             <ShieldAlert aria-hidden="true" />
             <AlertTitle>Admins only</AlertTitle>
             <AlertDescription>You don&apos;t have access to the admin area.</AlertDescription>
@@ -44,103 +69,140 @@ export default async function HomePage({
         </Container>
       ) : null}
 
-      <section aria-labelledby="hero-heading" className="relative isolate overflow-hidden">
-        <div aria-hidden="true" className="bg-aurora absolute inset-0 -z-10" />
+      {/* Hero: full-bleed real catalogue photo. */}
+      <section aria-labelledby="hero-heading" className="relative isolate overflow-hidden bg-surface">
+        {hero ? (
+          <Image
+            src={hero.imageUrl}
+            alt=""
+            fill
+            priority
+            sizes={HERO_IMAGE_SIZES}
+            className="-z-10 object-cover"
+          />
+        ) : null}
         <div
           aria-hidden="true"
-          className="bg-dots absolute inset-0 -z-10 [mask-image:radial-gradient(70%_60%_at_50%_30%,black,transparent)]"
+          className={hero ? "absolute inset-0 -z-10 bg-linear-to-r from-black/65 via-black/35 to-black/5" : "hidden"}
         />
-        <Container className="grid items-center gap-12 py-16 sm:py-24 lg:grid-cols-[1.1fr_1fr] lg:py-28">
-          <div className="flex animate-fade-up flex-col items-start gap-6">
-            <span className="glass inline-flex items-center gap-2 rounded-full border px-3 py-1 text-xs font-medium text-muted-foreground shadow-soft">
-              <span aria-hidden="true" className="bg-brand-gradient size-1.5 rounded-full" />
-              Live stock, secure checkout
-            </span>
-            <h1
-              id="hero-heading"
-              className="text-4xl leading-[1.05] font-semibold tracking-tighter text-balance sm:text-5xl lg:text-6xl"
-            >
-              Thoughtfully made goods, <span className="text-gradient">delivered.</span>
-            </h1>
-            <p className="max-w-lg text-base text-pretty text-muted-foreground sm:text-lg">
-              A small, considered collection from Parcel. Live stock, secure checkout, and order
-              tracking from cart to doorstep.
+        <Container className="flex min-h-[28rem] items-end py-14 sm:min-h-[34rem] sm:py-20 lg:min-h-[40rem] lg:items-center">
+          <div className={hero ? "max-w-xl text-white" : "max-w-xl"}>
+            <p className={hero ? "text-xs font-medium tracking-[0.08em] text-white/80 uppercase" : "eyebrow"}>
+              The Parcel catalogue
             </p>
-            <div className="flex w-full flex-col gap-3 min-[420px]:w-auto min-[420px]:flex-row">
-              <Button asChild size="lg" className="h-11 rounded-full px-6 shadow-soft">
-                <a href="#products">
-                  Shop the collection
-                  <ArrowDown aria-hidden="true" data-icon="inline-end" />
-                </a>
-              </Button>
-              <Button asChild size="lg" variant="outline" className="glass h-11 rounded-full px-6">
-                <Link href="/orders">
-                  Track an order
-                  <ArrowRight aria-hidden="true" data-icon="inline-end" />
+            <h1 id="hero-heading" className="mt-4 text-4xl leading-[1.05] font-semibold tracking-tight text-balance sm:text-5xl lg:text-6xl">
+              Everyday goods, considered.
+            </h1>
+            <p className={hero ? "mt-5 max-w-md text-base text-pretty text-white/85 sm:text-lg" : "mt-5 max-w-md text-base text-pretty text-muted-foreground sm:text-lg"}>
+              A small catalogue with live stock and a real checkout flow. Browse, add to cart and pay with a Stripe test card.
+            </p>
+            <div className="mt-8 flex flex-col gap-3 min-[420px]:flex-row">
+              <Link
+                href="/products"
+                className={
+                  hero
+                    ? "inline-flex h-12 items-center justify-center gap-2 rounded-full bg-white px-7 text-sm font-semibold text-neutral-950 transition-colors hover:bg-white/90 focus-visible:ring-3 focus-visible:ring-white/60 focus-visible:outline-none"
+                    : "inline-flex h-12 items-center justify-center gap-2 rounded-full bg-primary px-7 text-sm font-semibold text-primary-foreground hover:bg-primary/85 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+                }
+              >
+                Shop all
+                <ArrowRight aria-hidden="true" className="size-4" />
+              </Link>
+              {hero ? (
+                <Link
+                  href={`/products/${hero.id}`}
+                  className="inline-flex h-12 items-center justify-center rounded-full px-5 text-sm font-medium text-white ring-1 ring-white/50 transition-colors hover:bg-white/10 focus-visible:ring-3 focus-visible:ring-white/60 focus-visible:outline-none"
+                >
+                  Pictured: {hero.name}
                 </Link>
-              </Button>
+              ) : null}
             </div>
-          </div>
-          <div className="hidden lg:block">
-            <HeroCollage images={collage} />
           </div>
         </Container>
       </section>
 
-      <Container>
-        <ul
-          aria-label="Why shop with Parcel"
-          className="grid gap-px overflow-hidden rounded-2xl border bg-border shadow-soft sm:grid-cols-3"
-        >
-          {TRUST_POINTS.map(({ icon: Icon, title, body }) => (
-            <li key={title} className="flex items-center gap-4 bg-card px-5 py-4">
-              <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-accent text-accent-foreground">
-                <Icon aria-hidden="true" className="size-5" />
-              </span>
-              <div className="min-w-0">
-                <p className="text-sm font-medium">{title}</p>
-                <p className="text-sm text-muted-foreground">{body}</p>
-              </div>
-            </li>
-          ))}
-        </ul>
-      </Container>
+      {products.length === 0 ? (
+        <Container className="py-16">
+          <EmptyState title="Nothing on the shelves yet" description="No products are available right now. Please check back soon." />
+        </Container>
+      ) : null}
 
-      <section id="products" aria-labelledby="products-heading" className="scroll-mt-20 py-16 sm:py-24">
-        <Container className="flex flex-col gap-8">
-          <div className="flex flex-wrap items-end justify-between gap-4">
-            <div className="flex flex-col gap-2">
-              <p className="text-sm font-medium text-brand">Shop</p>
-              <h2 id="products-heading" className="text-3xl font-semibold tracking-tight sm:text-4xl">
-                The collection
-              </h2>
-            </div>
-            <p className="text-sm text-muted-foreground tabular-nums">
-              {products.length} {products.length === 1 ? "product" : "products"}
-            </p>
-          </div>
-
-          {products.length === 0 ? (
-            <div className="flex flex-col items-center gap-4 rounded-3xl border border-dashed bg-card/50 px-6 py-20 text-center">
-              <span className="flex size-14 items-center justify-center rounded-2xl bg-accent text-accent-foreground">
-                <PackageOpen aria-hidden="true" className="size-7" />
-              </span>
-              <div className="flex flex-col gap-1">
-                <p className="font-medium">Nothing on the shelves yet</p>
-                <p className="text-sm text-muted-foreground">
-                  No products are available right now. Please check back soon.
-                </p>
-              </div>
-            </div>
-          ) : (
-            <ProductGrid>
-              {products.map((product, index) => (
-                <ProductGridItem key={product.id} index={index}>
-                  <ProductCard product={product} priority={index < 4} />
-                </ProductGridItem>
+      {tiles.length > 0 ? (
+        <section aria-labelledby="categories-heading" className="py-16 sm:py-24">
+          <Container className="flex flex-col gap-8">
+            <SectionHeading id="categories-heading" eyebrow="Browse" title="Shop by category" action={{ href: "/products", label: "Shop all" }} />
+            <ul className="grid grid-cols-2 gap-4 sm:gap-6 lg:grid-cols-3">
+              {tiles.map(({ category, cover, count }, index) => (
+                <li key={category.slug}>
+                  <Link
+                    href={categoryHref(category.slug)}
+                    className="group relative block overflow-hidden rounded-md focus-visible:ring-3 focus-visible:ring-ring/60 focus-visible:ring-offset-2 focus-visible:ring-offset-background focus-visible:outline-none"
+                  >
+                    <ProductMedia
+                      src={cover.imageUrl}
+                      alt=""
+                      aspect="square"
+                      zoom
+                      priority={index < 3}
+                      sizes="(min-width: 1024px) 33vw, 50vw"
+                      className="rounded-none"
+                    />
+                    <div aria-hidden="true" className="absolute inset-0 bg-linear-to-t from-black/60 via-black/10 to-transparent" />
+                    <div className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-3 p-4 text-white sm:p-5">
+                      <div>
+                        <p className="text-lg font-semibold tracking-tight sm:text-xl">{category.name}</p>
+                        <p className="text-xs text-white/80 tabular-nums sm:text-sm">
+                          {count} {count === 1 ? "product" : "products"}
+                        </p>
+                      </div>
+                      <ArrowRight aria-hidden="true" className="mb-1 size-5 shrink-0 transition-transform group-hover:translate-x-1" />
+                    </div>
+                  </Link>
+                </li>
               ))}
-            </ProductGrid>
-          )}
+            </ul>
+          </Container>
+        </section>
+      ) : null}
+
+      {newIn.length > 0 ? (
+        <section aria-labelledby="new-in-heading" className={tiles.length > 0 ? "pb-16 sm:pb-24" : "py-16 sm:py-24"}>
+          <Container className="flex flex-col gap-8">
+            <SectionHeading
+              id="new-in-heading"
+              eyebrow="Just added"
+              title="New in"
+              description="The latest additions to the catalogue."
+              action={{ href: "/products?sort=newest", label: "View all" }}
+            />
+          </Container>
+          {/* Horizontal rail on small screens, grid on large ones. */}
+          <div className="mx-auto w-full max-w-7xl lg:px-8">
+            <ul className="scrollbar-none flex snap-x snap-mandatory gap-4 overflow-x-auto scroll-px-4 px-4 pt-8 sm:gap-6 sm:scroll-px-6 sm:px-6 lg:grid lg:grid-cols-4 lg:gap-y-10 lg:overflow-visible lg:px-0">
+              {newIn.map((product, index) => (
+                <li key={product.id} className="flex w-[62%] shrink-0 snap-start min-[480px]:w-[42%] md:w-[30%] lg:w-auto">
+                  <ProductCard product={product} priority={tiles.length === 0 && index < 4} />
+                </li>
+              ))}
+            </ul>
+          </div>
+        </section>
+      ) : null}
+
+      <section aria-labelledby="features-heading" className="border-y bg-surface/60">
+        <Container className="py-14 sm:py-16">
+          <h2 id="features-heading" className="sr-only">
+            How this store works
+          </h2>
+          <ul className="grid gap-10 sm:grid-cols-3 sm:gap-8">
+            {FEATURES.map(({ icon: Icon, title, body }) => (
+              <li key={title} className="flex flex-col gap-3">
+                <Icon aria-hidden="true" className="size-6" strokeWidth={1.5} />
+                <p className="font-medium">{title}</p>
+                <p className="text-sm text-pretty text-muted-foreground">{body}</p>
+              </li>
+            ))}
+          </ul>
         </Container>
       </section>
     </>

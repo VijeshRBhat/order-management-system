@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import { isId } from "@/domain/ids";
 import { CartView } from "@/components/cart/cart-view";
@@ -30,17 +29,16 @@ export default async function CartPage({ searchParams }: PageProps) {
   return (
     <Container className="py-10 sm:py-14">
       <section aria-labelledby="cart-heading" className="flex flex-col gap-8">
-        <header className="flex flex-col gap-3 animate-fade-up">
-          <Link
-            href="/"
-            className="inline-flex w-fit items-center gap-1.5 rounded-sm text-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          >
-            <ArrowLeft className="size-4" aria-hidden="true" />
-            Continue shopping
-          </Link>
+        <header className="flex flex-wrap items-end justify-between gap-4">
           <h1 id="cart-heading" className="text-3xl font-semibold tracking-tight sm:text-4xl">
             Your cart
           </h1>
+          <Link
+            href="/products"
+            className="rounded-sm text-sm font-medium underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            Continue shopping
+          </Link>
         </header>
         <CartView
           signedIn={user !== null}

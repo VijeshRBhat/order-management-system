@@ -58,19 +58,19 @@ export function CheckoutButton({
         onClick={onClick}
         disabled={disabled || busy}
         aria-busy={busy || undefined}
-        className="h-12 w-full rounded-xl bg-brand-gradient text-sm font-semibold text-brand-foreground shadow-soft transition-all hover:opacity-95 hover:shadow-lift"
+        className="h-12 w-full rounded-md text-sm font-semibold"
       >
         {busy ? (
           <Loader2 className="animate-spin" aria-hidden="true" />
         ) : (
           <Lock aria-hidden="true" />
         )}
-        {redirecting ? "Redirecting to payment…" : pending ? "Reserving your items…" : "Checkout"}
+        {redirecting ? "Redirecting to payment…" : pending ? "Reserving your items…" : "Check out securely"}
       </Button>
       {error ? (
         <p
           role="alert"
-          className="rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive [&_a]:font-medium [&_a]:underline [&_a]:underline-offset-4"
+          className="rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive [&_a]:font-medium [&_a]:underline [&_a]:underline-offset-4"
         >
           {error.message}
           {error.code === "not_authenticated" ? (

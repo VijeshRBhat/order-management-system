@@ -1,6 +1,6 @@
 import { timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
-import { serverEnv } from "@/lib/env";
+import { storefrontEnv } from "@/lib/env";
 import { createServiceRoleClient } from "@/lib/supabase/service-role";
 import { SystemOrderRepository } from "@/repositories/system-order-repository";
 import { ReservationExpiryService } from "@/services/orders/reservation-expiry-service";
@@ -41,7 +41,7 @@ function isAuthorized(header: string | null): boolean {
 
   let secret: string;
   try {
-    secret = serverEnv().CRON_SECRET;
+    secret = storefrontEnv().CRON_SECRET;
   } catch {
     console.error("[cron] server environment is not configured; rejecting request");
     return false;

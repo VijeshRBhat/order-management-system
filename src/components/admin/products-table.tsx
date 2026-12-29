@@ -25,7 +25,7 @@ export function ProductsTable({ products }: { products: AdminProduct[] }) {
         description="Create your first product to start selling."
         action={
           <Button asChild>
-            <Link href="/admin/products/new">New product</Link>
+            <Link href="/products/new">New product</Link>
           </Button>
         }
       />
@@ -54,7 +54,7 @@ export function ProductsTable({ products }: { products: AdminProduct[] }) {
               <span className="flex items-center gap-3">
                 <ProductThumb src={product.imageUrl} />
                 <Link
-                  href={`/admin/products/${product.id}`}
+                  href={`/products/${product.id}`}
                   className="max-w-64 truncate rounded-sm outline-none after:absolute after:inset-0 after:content-[''] focus-visible:after:rounded-md focus-visible:after:ring-3 focus-visible:after:ring-ring/50 focus-visible:after:ring-inset"
                 >
                   {product.name}

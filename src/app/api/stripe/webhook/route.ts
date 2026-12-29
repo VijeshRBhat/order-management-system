@@ -1,6 +1,6 @@
 import type Stripe from "stripe";
 import { NextResponse } from "next/server";
-import { serverEnv } from "@/lib/env";
+import { storefrontEnv } from "@/lib/env";
 import { getStripe } from "@/lib/stripe/client";
 import { createServiceRoleClient } from "@/lib/supabase/service-role";
 import { StripeEventRepository } from "@/repositories/stripe-event-repository";
@@ -30,7 +30,7 @@ export async function POST(request: Request): Promise<NextResponse> {
 
   // Misconfiguration throws here and surfaces as a 500, so Stripe keeps retrying
   // until the environment is fixed instead of treating the event as rejected.
-  const webhookSecret = serverEnv().STRIPE_WEBHOOK_SECRET;
+  const webhookSecret = storefrontEnv().STRIPE_WEBHOOK_SECRET;
   const stripe = getStripe();
   const payload = await request.text();
 

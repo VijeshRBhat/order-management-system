@@ -14,11 +14,16 @@ Five diagrams, from the big picture down. They render on GitHub and in any Merma
 
 ```mermaid
 flowchart LR
-  Browser["Browser<br/>(storefront + admin UI)"]
+  Browser["Customer browser<br/>(storefront)"]
+  AdminBrowser["Admin browser"]
 
-  subgraph Vercel["Next.js on Vercel (server)"]
+  subgraph AdminApp["Admin app on Vercel (apps/admin, own origin)"]
+    AdminPages["Admin pages + server actions<br/>(requireAdmin on every one)"]
+  end
+
+  subgraph Vercel["Storefront on Vercel (server)"]
     Pages["Server components<br/>(pages)"]
-    Actions["Server actions<br/>(checkout, admin, auth)"]
+    Actions["Server actions<br/>(checkout, auth)"]
     Webhook["/api/stripe/webhook"]
     Cron["/api/cron/release-expired<br/>(daily)"]
     Services["Services<br/>(business rules)"]
@@ -35,6 +40,8 @@ flowchart LR
 
   Browser --> Pages
   Browser --> Actions
+  AdminBrowser --> AdminPages
+  AdminPages -- "shared src/ services" --> Services
   Browser -- "pays on hosted page" --> Stripe
   Pages --> Repos
   Actions --> Services
@@ -57,6 +64,7 @@ flowchart LR
 erDiagram
   AUTH_USERS ||--|| PROFILES : "has"
   PROFILES ||--o{ ORDERS : "places"
+  CATEGORIES |o--o{ PRODUCTS : "groups"
   PRODUCTS ||--|| INVENTORY : "stock for"
   PRODUCTS ||--o{ STOCK_MOVEMENTS : "audited by"
   PRODUCTS ||--o{ ORDER_ITEMS : "sold as"
@@ -72,6 +80,12 @@ erDiagram
     text display_name "only column a customer may update"
     app_role role "customer | admin"
   }
+  CATEGORIES {
+    uuid id PK
+    text slug UK
+    text name
+    int sort_order
+  }
   PRODUCTS {
     uuid id PK
     text sku UK
@@ -81,6 +95,7 @@ erDiagram
     text currency
     text image_path
     bool active
+    uuid category_id FK
   }
   INVENTORY {
     uuid product_id PK, FK

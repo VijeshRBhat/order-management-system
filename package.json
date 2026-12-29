@@ -2,17 +2,24 @@
   "name": "order-management-system",
   "version": "0.1.0",
   "private": true,
+  "workspaces": [
+    "apps/admin"
+  ],
   "scripts": {
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p apps/admin",
     "test:db": "tsx --test tests/db/*.test.ts",
     "seed:users": "tsx --env-file=.env.local scripts/seed-users.ts",
     "promote-admin": "tsx --env-file=.env.local scripts/promote-admin.ts",
     "seed:images": "tsx --env-file=.env.local scripts/seed-images.ts",
-    "race-test": "tsx --env-file=.env.local scripts/race-test.ts"
+    "race-test": "tsx --env-file=.env.local scripts/race-test.ts",
+    "dev:admin": "npm run dev --workspace @oms/admin",
+    "build:admin": "npm run build --workspace @oms/admin",
+    "start:admin": "npm run start --workspace @oms/admin",
+    "seed:catalog": "tsx --env-file=.env.local scripts/seed-catalog.ts"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",

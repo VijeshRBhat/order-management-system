@@ -64,7 +64,7 @@ export function StockMovementsTable({ movements }: { movements: StockMovement[] 
             <TableCell className="max-w-72 truncate py-2.5 pr-5 text-muted-foreground">
               {isOrderMovement(movement.reason) && movement.reference && isId(movement.reference) ? (
                 <Link
-                  href={`/admin/orders/${movement.reference}`}
+                  href={`/orders/${movement.reference}`}
                   className="rounded-sm font-mono text-xs text-foreground underline underline-offset-4 outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
                 >
                   Order {movement.reference.slice(0, 8)}

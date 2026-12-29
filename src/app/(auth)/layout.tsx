@@ -1,16 +1,33 @@
+import { unstable_rethrow } from "next/navigation";
 import type { ReactNode } from "react";
-import { AuthShowcase } from "@/components/auth/auth-showcase";
-import { Container } from "@/components/layout/container";
+import { AuthShowcase, type ShowcaseProduct } from "@/components/auth/auth-showcase";
+import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { CatalogRepository } from "@/repositories/catalog-repository";
 
-/** Split layout for every auth page: form on the left, brand panel on the right (desktop only). */
-export default function AuthLayout({ children }: { children: ReactNode }) {
+/** A real catalogue photo for the image panel; decorative, so failures fall back to none. */
+async function loadShowcaseProduct(): Promise<ShowcaseProduct | null> {
+  try {
+    const products = await new CatalogRepository(await createSupabaseServerClient()).listActive();
+    const withImage = products.find((product) => product.imageUrl && product.available > 0)
+      ?? products.find((product) => product.imageUrl);
+    return withImage?.imageUrl
+      ? { id: withImage.id, name: withImage.name, imageUrl: withImage.imageUrl }
+      : null;
+  } catch (error) {
+    unstable_rethrow(error);
+    return null;
+  }
+}
+
+/** Split layout for every auth page: form on the left, product photo on the right (desktop only). */
+export default async function AuthLayout({ children }: { children: ReactNode }) {
+  const product = await loadShowcaseProduct();
   return (
-    <div className="relative isolate">
-      <div aria-hidden="true" className="bg-aurora absolute inset-x-0 top-0 -z-10 h-96 opacity-60 lg:hidden" />
-      <Container className="grid min-h-[calc(100dvh-4rem)] items-center gap-10 py-10 sm:py-16 lg:grid-cols-2 lg:py-10">
-        <div className="flex justify-center">{children}</div>
-        <AuthShowcase />
-      </Container>
+    <div className="grid min-h-[calc(100dvh-4rem)] lg:grid-cols-2">
+      <div className="flex items-start justify-center px-4 py-12 sm:px-6 sm:py-16 lg:items-center lg:px-12">
+        {children}
+      </div>
+      <AuthShowcase product={product} />
     </div>
   );
 }

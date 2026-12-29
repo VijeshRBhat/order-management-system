@@ -20,6 +20,7 @@ export interface AdminProduct {
   imagePath: string | null;
   imageUrl: string | null;
   active: boolean;
+  categoryId: string | null;
   onHand: number;
   createdAt: string;
   updatedAt: string;
@@ -42,6 +43,8 @@ export interface NewProductInput {
   priceMinor: number;
   initialStock: number;
   active: boolean;
+  /** Optional; null or omitted leaves the product uncategorised. */
+  categoryId?: string | null;
 }
 
 export interface ProductPatch {
@@ -50,13 +53,15 @@ export interface ProductPatch {
   description?: string;
   priceMinor?: number;
   active?: boolean;
+  /** null clears the category; omitted leaves it unchanged. */
+  categoryId?: string | null;
 }
 
 /** Name Postgres gives the inline `unique` on products.sku. */
 const SKU_UNIQUE_CONSTRAINT = "products_sku_key";
 
 const PRODUCT_COLUMNS =
-  "id, sku, name, description, price_minor, currency, image_path, active, created_at, updated_at";
+  "id, sku, name, description, price_minor, currency, image_path, active, category_id, created_at, updated_at";
 
 /**
  * Admin data access for products, inventory and stock movements. Runs as the
@@ -142,7 +147,10 @@ export class AdminProductRepository {
     }));
   }
 
-  /** Creates the product, its inventory row and the initial movement atomically. */
+  /**
+   * Creates the product, its inventory row and the initial movement atomically,
+   * then files it under its category (admin_create_product predates categories).
+   */
   async create(input: NewProductInput): Promise<string> {
     const { data, error } = await this.client.rpc("admin_create_product", {
       p_sku: input.sku,
@@ -153,6 +161,7 @@ export class AdminProductRepository {
       p_active: input.active,
     });
     if (error) throw this.writeError(error, "admin_create_product", input.sku);
+    if (input.categoryId) await this.update(data, { categoryId: input.categoryId });
     return data;
   }
 
@@ -165,6 +174,7 @@ export class AdminProductRepository {
         description: patch.description,
         price_minor: patch.priceMinor,
         active: patch.active,
+        category_id: patch.categoryId,
       })
       .eq("id", id)
       .select("id");
@@ -217,6 +227,7 @@ export class AdminProductRepository {
       imagePath: row.image_path,
       imageUrl: productImageUrl(row.image_path),
       active: row.active,
+      categoryId: row.category_id,
       onHand,
       createdAt: row.created_at,
       updatedAt: row.updated_at,

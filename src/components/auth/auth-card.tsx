@@ -9,18 +9,13 @@ interface AuthCardProps {
 
 export function AuthCard({ title, description, children, footer }: AuthCardProps) {
   return (
-    <section
-      aria-labelledby="auth-card-title"
-      className="w-full max-w-md animate-fade-up rounded-3xl border bg-card/90 p-6 shadow-lift backdrop-blur sm:p-9"
-    >
-      <h1 id="auth-card-title" className="text-2xl font-semibold tracking-tight text-foreground sm:text-[1.75rem]">
+    <section aria-labelledby="auth-card-title" className="w-full max-w-sm animate-fade-up">
+      <h1 id="auth-card-title" className="text-3xl font-semibold tracking-tight text-foreground">
         {title}
       </h1>
       {description ? <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{description}</p> : null}
       <div className="mt-8">{children}</div>
-      {footer ? (
-        <div className="mt-8 space-y-2 border-t pt-6 text-center text-sm text-muted-foreground">{footer}</div>
-      ) : null}
+      {footer ? <div className="mt-8 space-y-2 border-t pt-6 text-sm text-muted-foreground">{footer}</div> : null}
     </section>
   );
 }

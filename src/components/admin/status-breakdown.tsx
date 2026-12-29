@@ -35,7 +35,7 @@ export function StatusBreakdown({ counts }: { counts: Record<OrderStatus, number
         {ORDER_STATUSES.map((status) => (
           <li key={status}>
             <Link
-              href={`/admin/orders?status=${status}`}
+              href={`/orders?status=${status}`}
               className="group grid grid-cols-[8.5rem_1fr_auto] items-center gap-3 rounded-lg px-2 py-1.5 text-sm transition-colors outline-none hover:bg-muted/60 focus-visible:ring-3 focus-visible:ring-ring/50"
             >
               <span className="flex items-center gap-2 text-muted-foreground group-hover:text-foreground">

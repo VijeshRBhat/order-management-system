@@ -28,7 +28,7 @@ function CountBadge({ count }: { count: number }) {
           animate={{ scale: 1, opacity: 1 }}
           exit={reduceMotion ? { opacity: 0 } : { scale: 0.4, opacity: 0 }}
           transition={{ type: "spring", stiffness: 520, damping: 22 }}
-          className="absolute -top-1 -right-1 inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-brand-gradient px-1 text-[10px] leading-none font-semibold text-brand-foreground tabular-nums shadow-soft ring-2 ring-background"
+          className="absolute -top-1 -right-1 inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-foreground px-1 text-[10px] leading-none font-semibold text-background tabular-nums ring-2 ring-background"
         >
           {count > 99 ? "99+" : count}
         </motion.span>
@@ -76,7 +76,7 @@ export function CartLink({
         </Button>
       </SheetTrigger>
       <SheetContent side="right" className="w-full gap-0 sm:max-w-md">
-        <SheetHeader className="border-b px-4 py-4">
+        <SheetHeader className="border-b px-5 py-4">
           <SheetTitle className="text-lg font-semibold">Your cart</SheetTitle>
           <SheetDescription>
             {count === 0 ? "No items yet" : count === 1 ? "1 item" : `${count} items`}

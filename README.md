@@ -12,7 +12,8 @@ Stripe Checkout (test mode) · Vercel
 
 | | |
 |---|---|
-| Live URL | https://vijesh-order-management.vercel.app |
+| Storefront | https://vijesh-order-management.vercel.app |
+| Admin panel (separate app) | https://vijesh-order-admin.vercel.app |
 | Test accounts | Customer and admin credentials are shared with the submission, not committed to this public repo |
 
 ## Features
@@ -42,9 +43,11 @@ Stripe Checkout (test mode) · Vercel
 
 ```
 supabase/migrations/   schema, SQL functions, RLS, storage policies (apply in filename order)
-supabase/seed.sql      sample products + inventory
-scripts/               seed-users.ts, promote-admin.ts
-src/app/               routes (storefront, (auth), admin, api/stripe/webhook, api/cron)
+supabase/seed.sql      categories, sample products + inventory (generated from scripts/lib/catalog-data.ts)
+supabase/seed-images/  product photos (credits: docs/IMAGE_CREDITS.md)
+scripts/               seed-users, seed-catalog, seed-images, promote-admin, race-test
+src/app/               storefront routes ((auth), products, category, search, cart, orders, api/stripe/webhook, api/cron)
+apps/admin/            the admin panel: a separate Next.js app (npm workspace @oms/admin) that imports src/
 src/services/          use cases: checkout, webhooks, admin, payments gateway
 src/repositories/      typed data access over the Supabase client
 src/domain/            pure types, order state machine, money helpers
@@ -108,6 +111,7 @@ npm run promote-admin -- someone@example.com   # promote any existing user to ad
 Then upload the sample product images to Supabase Storage (bucket `product-images`) and link them to the seeded products:
 
 ```bash
+npm run seed:catalog        # upserts categories + products (never changes existing stock/price/name)
 npm run seed:images         # uploads supabase/seed-images/<SKU>.jpg, sets products.image_path; idempotent
 ```
 
@@ -159,6 +163,23 @@ concurrency check against your Supabase project, run `npm run race-test`. It cre
 products and 10 confirmed test users, fires simultaneous `create_order` calls (last unit, 3 units,
 and two products locked in opposite order), asserts that stock is never oversold and no deadlock
 occurs, then deletes everything it created.
+
+## Admin app
+
+The admin panel is its own Next.js app in `apps/admin`, deployed as a separate Vercel project on its
+own origin (separate session cookies, `noindex`, admin-only sign-in, smaller blast radius). It shares
+the domain, repositories, services and UI components in `src/` (tsconfig alias `@/*` →
+`../../src/*`, `experimental.externalDir`), so there is one backend codebase. The storefront
+308-redirects `/admin/*` to `NEXT_PUBLIC_ADMIN_URL`.
+
+```bash
+npm run dev:admin           # http://localhost:3001
+npm run build:admin
+```
+
+Admin env (`apps/admin/.env.example`): Supabase URL/anon key, `SUPABASE_SERVICE_ROLE_KEY`,
+`STRIPE_SECRET_KEY`, `NEXT_PUBLIC_SITE_URL` (admin URL), `NEXT_PUBLIC_STOREFRONT_URL`. Vercel project:
+root directory `apps/admin`, "include files outside the root directory" on.
 
 ## Deploying to Vercel
 

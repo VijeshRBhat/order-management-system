@@ -69,8 +69,15 @@ export async function requireUserPage(nextPath: string): Promise<AuthContext> {
   return { user, supabase: await createSupabaseServerClient() };
 }
 
+/**
+ * Route handler in the admin app that signs a non-admin out and shows
+ * "This account does not have admin access." on its sign-in page.
+ */
+export const ADMIN_FORBIDDEN_PATH = "/auth/forbidden";
+
+/** For admin-console server components / layouts (apps/admin): redirects instead of throwing. */
 export async function requireAdminPage(nextPath: string): Promise<AuthContext> {
   const ctx = await requireUserPage(nextPath);
-  if (ctx.user.role !== "admin") redirect("/?error=forbidden");
+  if (ctx.user.role !== "admin") redirect(ADMIN_FORBIDDEN_PATH);
   return ctx;
 }
