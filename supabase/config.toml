@@ -1,0 +1,10 @@
+# Only the hosted settings this project depends on. `supabase config push`
+# updates just the keys declared here and leaves everything else unchanged.
+project_id = "order-management-system"
+
+[auth]
+site_url = "https://vijesh-order-management.vercel.app"
+additional_redirect_urls = [
+  "https://vijesh-order-management.vercel.app/auth/confirm",
+  "http://localhost:3000/auth/confirm",
+]

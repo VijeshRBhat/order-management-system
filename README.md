@@ -12,9 +12,8 @@ Stripe Checkout (test mode) · Vercel
 
 | | |
 |---|---|
-| Live URL | _add after deploy_ |
-| Customer | _email / password_ |
-| Admin | _email / password_ |
+| Live URL | https://vijesh-order-management.vercel.app |
+| Test accounts | Customer and admin credentials are shared with the submission, not committed to this public repo |
 
 ## Features
 
