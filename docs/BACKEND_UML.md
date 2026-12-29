@@ -124,7 +124,7 @@ erDiagram
     uuid order_id FK
     order_status from_status
     order_status to_status
-    enum source "customer | admin | stripe_webhook | system"
+    enum source "customer (own cancel) | admin | stripe_webhook | system (cron, lazy expiry)"
     uuid actor_id FK
     text note
   }
@@ -148,7 +148,7 @@ happen only inside `SECURITY DEFINER` database functions (`create_order`, `admin
 stateDiagram-v2
   [*] --> pending_payment : create_order()<br/>stock decremented
   pending_payment --> paid : Stripe webhook only<br/>(completed / succeeded)
-  pending_payment --> cancelled : expired / payment_failed /<br/>customer or admin cancel / cron<br/>stock released
+  pending_payment --> cancelled : session expired / payment_failed /<br/>customer or admin cancel / cron /<br/>lazy expiry in create_order<br/>stock released
   paid --> fulfilled : admin
   paid --> refunded : charge.refunded webhook<br/>(after admin refund)
   fulfilled --> [*]
@@ -157,6 +157,13 @@ stateDiagram-v2
 ```
 
 Every other transition is rejected inside the database (`order_transition_allowed`).
+
+Expired reservations are released three ways: Stripe's `checkout.session.expired` webhook (normal
+path), **lazily inside `create_order`** (it first cancels the buyer's own expired pending orders and any
+expired orders holding products in the cart, before the pending-cap check and before locking
+inventory), and the daily cron as a final backstop. Each cancellation is recorded in
+`order_status_history` with its source: `customer` when customers cancel their own order, `admin`,
+`stripe_webhook`, or `system` (cron, lazy expiry, checkout compensation).
 
 ---
 
@@ -252,7 +259,7 @@ classDiagram
   class SystemOrderRepository {
     +findExpiredPending(now, limit)
     +attachCheckoutSession(orderId, sessionId)
-    +cancel(orderId, note)
+    +cancel(orderId, note, refundedPaymentIntentId?, cancelledBy?)
     +deferExpiryCheck(orderIds)
   }
   OrderLookup <|.. SystemOrderRepository
@@ -262,7 +269,7 @@ classDiagram
     +apply(input) ApplyStripeEventResult
   }
   class AdminOrderRepository {
-    +list(filters) OrderListPage
+    +list(filters: status, orderId, shortId, emailContains) OrderListPage
     +findById(id) AdminOrderDetail
     +updateStatus(orderId, to, note)
     +requestRefund(orderId)
@@ -345,7 +352,7 @@ sequenceDiagram
   A->>A: requireUser()
   A->>S: startCheckout(user, lines)
   S->>DB: create_order(items)
-  Note over DB: one transaction:<br/>lock inventory rows FOR UPDATE (id order)<br/>check stock, price from DB<br/>insert order + items, decrement stock,<br/>log stock_movements
+  Note over DB: one transaction:<br/>per-user advisory lock<br/>release expired reservations (own + same products)<br/>check pending cap (max 3)<br/>lock inventory rows FOR UPDATE (id order)<br/>check stock, price from DB<br/>insert order + items, decrement stock,<br/>log stock_movements
   DB-->>S: order_id (pending_payment)
   S->>ST: create Checkout Session (DB prices, 31 min)
   ST-->>S: session id + url

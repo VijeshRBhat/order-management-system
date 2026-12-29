@@ -1,9 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { cache } from "react";
 import { Lock, History, PackageCheck } from "lucide-react";
-import { isId } from "@/domain/ids";
 import { AddToCartForm } from "@/components/cart/add-to-cart-form";
 import { Container } from "@/components/layout/container";
 import { AvailabilityBadge, LowStockMeter } from "@/components/products/availability-badge";
@@ -17,9 +15,7 @@ import {
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
 import { formatMoney } from "@/domain/money";
-import type { StorefrontProduct } from "@/domain/types";
-import { createSupabaseServerClient } from "@/lib/supabase/server";
-import { CatalogRepository } from "@/repositories/catalog-repository";
+import { loadProduct } from "./load-product";
 
 export const dynamic = "force-dynamic";
 
@@ -30,12 +26,6 @@ const PROMISES = [
   { icon: History, title: "Order history", body: "Every status change is visible in My orders." },
   { icon: Lock, title: "Secure payment", body: "Checkout is processed securely by Stripe." },
 ] as const;
-
-/** Active product by id, or null for malformed/unknown/inactive ids. Memoised per request. */
-const loadProduct = cache(async (id: string): Promise<StorefrontProduct | null> => {
-  if (!isId(id)) return null;
-  return new CatalogRepository(await createSupabaseServerClient()).getById(id);
-});
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const product = await loadProduct((await params).id);

@@ -26,6 +26,7 @@ export interface PendingOrderActionsProps {
 }
 
 const PAYMENT_IN_PROGRESS = "Your payment is already being processed. This page will update shortly.";
+const NO_LONGER_PENDING = "This order is no longer awaiting payment. Showing its latest status.";
 
 /**
  * "Pay now" returns the customer to the order's open Stripe session; "Cancel
@@ -59,6 +60,7 @@ export function PendingOrderActions({ orderId, resumeCheckout, cancelOrder }: Pe
       }
       if (data.outcome === "expired") toast.info("This checkout expired, so the order was cancelled.");
       else if (data.outcome === "payment_in_progress") toast.info(PAYMENT_IN_PROGRESS);
+      else toast.info(NO_LONGER_PENDING);
       router.refresh();
     });
 
@@ -68,6 +70,7 @@ export function PendingOrderActions({ orderId, resumeCheckout, cancelOrder }: Pe
       if (!result.ok) toast.error(result.error);
       else if (result.data.outcome === "cancelled") toast.success("Order cancelled. The items were released.");
       else if (result.data.outcome === "payment_in_progress") toast.info(PAYMENT_IN_PROGRESS);
+      else toast.info(NO_LONGER_PENDING);
       router.refresh();
     });
 

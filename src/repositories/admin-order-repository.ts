@@ -26,8 +26,13 @@ export interface AdminOrderDetail extends OrderDetail {
 
 export interface OrderListFilters {
   status?: OrderStatus;
-  /** Exact order id. Mutually exclusive with emailContains. */
+  /** Exact order id. Mutually exclusive with emailContains / shortId. */
   orderId?: string;
+  /**
+   * The 8 hex characters shown as "#xxxxxxxx" in the list. Matches orders whose
+   * id starts with them, or whose email contains them (they may be either).
+   */
+  shortId?: string;
   /** Case-insensitive substring of the customer email. */
   emailContains?: string;
   page: number;
@@ -59,6 +64,9 @@ const RANGE_NOT_SATISFIABLE = "PGRST103";
 function escapeLike(value: string): string {
   return value.replace(/[\\%_]/g, (ch) => `\\${ch}`);
 }
+
+/** Exactly 8 hex characters: the short order id shown in the admin list. */
+export const SHORT_ID_PATTERN = /^[0-9a-f]{8}$/i;
 
 /**
  * Admin read/write access to orders. Runs as the signed-in user; RLS lets
@@ -223,6 +231,13 @@ export class AdminOrderRepository {
     let query = this.client.from("orders").select(SUMMARY_COLUMNS, { count: "exact", head });
     if (filters.status) query = query.eq("status", filters.status);
     if (filters.orderId) query = query.eq("id", filters.orderId);
+    if (filters.shortId && SHORT_ID_PATTERN.test(filters.shortId)) {
+      // A UUID prefix is a contiguous range, so this stays an index range scan.
+      const prefix = filters.shortId.toLowerCase();
+      const low = `${prefix}-0000-0000-0000-000000000000`;
+      const high = `${prefix}-ffff-ffff-ffff-ffffffffffff`;
+      query = query.or(`and(id.gte.${low},id.lte.${high}),customer_email.ilike.%${prefix}%`);
+    }
     if (filters.emailContains) {
       query = query.ilike("customer_email", `%${escapeLike(filters.emailContains)}%`);
     }

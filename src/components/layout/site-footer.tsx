@@ -3,26 +3,35 @@ import Link from "next/link";
 import { Container } from "@/components/layout/container";
 import { Logo } from "@/components/layout/logo";
 
-const COLUMNS = [
-  {
-    title: "Shop",
-    links: [
-      { href: "/", label: "All products" },
-      { href: "/cart", label: "Your cart" },
-      { href: "/orders", label: "Order history" },
-    ],
-  },
-  {
-    title: "Account",
-    links: [
-      { href: "/sign-in", label: "Sign in" },
-      { href: "/sign-up", label: "Create an account" },
-      { href: "/forgot-password", label: "Reset password" },
-    ],
-  },
-] as const;
+interface FooterLink {
+  href: string;
+  label: string;
+}
 
-export function SiteFooter() {
+const SHOP_LINKS: readonly FooterLink[] = [
+  { href: "/", label: "All products" },
+  { href: "/cart", label: "Your cart" },
+  { href: "/orders", label: "Order history" },
+];
+
+const SIGNED_OUT_LINKS: readonly FooterLink[] = [
+  { href: "/sign-in", label: "Sign in" },
+  { href: "/sign-up", label: "Create an account" },
+  { href: "/forgot-password", label: "Reset password" },
+];
+
+const SIGNED_IN_LINKS: readonly FooterLink[] = [{ href: "/orders", label: "My orders" }];
+
+/** `account` is null for signed-out visitors; signed-in users never see sign-in/sign-up links. */
+export function SiteFooter({ account }: { account: { isAdmin: boolean } | null }) {
+  const accountLinks = account
+    ? [...SIGNED_IN_LINKS, ...(account.isAdmin ? [{ href: "/admin", label: "Admin dashboard" }] : [])]
+    : SIGNED_OUT_LINKS;
+  const columns = [
+    { title: "Shop", links: SHOP_LINKS },
+    { title: "Account", links: accountLinks },
+  ];
+
   return (
     <footer className="mt-16 border-t border-border/70 bg-muted/40">
       <Container className="py-12">
@@ -33,7 +42,7 @@ export function SiteFooter() {
               Thoughtfully made goods, delivered. Considered objects for everyday life, shipped with care.
             </p>
           </div>
-          {COLUMNS.map((column) => (
+          {columns.map((column) => (
             <nav key={column.title} aria-label={`Footer ${column.title.toLowerCase()}`} className="space-y-3">
               <h2 className="text-xs font-semibold tracking-wider text-foreground uppercase">{column.title}</h2>
               <ul className="space-y-2">

@@ -45,17 +45,28 @@ type Settle = (result: ActionResult<unknown>, successMessage: string) => void;
  * After every result — success or failure — the page is refreshed so the header and
  * the available actions reflect the order's current state. The outcome message lives
  * here, so it stays visible even when the form that produced it is no longer offered.
- * Successes are also announced with a toast.
+ * Successes are also announced with a toast. After a success the forms are hidden at
+ * once, so actions that no longer apply (e.g. fulfil while a refund is in flight) are
+ * never offered while the refresh is loading; the page remounts this component (keyed
+ * on the order state) with the new set of actions.
  */
 export function OrderActions({ fulfil, cancel, refund }: OrderActionsProps) {
   const router = useRouter();
   const [outcome, setOutcome] = useState<Outcome | null>(null);
+  const [settled, setSettled] = useState(false);
 
   const settle: Settle = (result, successMessage) => {
     setOutcome(result.ok ? { tone: "success", message: successMessage } : { tone: "error", message: result.error });
-    if (result.ok) toast.success(successMessage);
+    if (result.ok) {
+      setSettled(true);
+      toast.success(successMessage);
+    }
     router.refresh();
   };
+
+  if (settled) {
+    return outcome ? <FormMessage tone={outcome.tone}>{outcome.message}</FormMessage> : null;
+  }
 
   return (
     <div className="space-y-4">

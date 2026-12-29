@@ -15,12 +15,21 @@ import { SystemOrderRepository } from "@/repositories/system-order-repository";
 import { CheckoutService } from "@/services/checkout/checkout-service";
 import { StripePaymentGateway } from "@/services/payments/stripe-payment-gateway";
 
+const QUANTITY_MESSAGE = `Quantities must be whole numbers between 1 and ${CART_LIMITS.maxQuantityPerLine}.`;
+
+// Every rule carries a customer-facing message: zod's defaults ("Too big: expected number to be <=100")
+// must never reach the storefront.
 const checkoutLinesSchema = z
   .array(
     z.object({
-      productId: idSchema,
-      quantity: z.number().int().min(1).max(CART_LIMITS.maxQuantityPerLine),
-    }),
+      productId: z.guid("An item in your cart is no longer available. Please remove it."),
+      quantity: z
+        .number(QUANTITY_MESSAGE)
+        .int(QUANTITY_MESSAGE)
+        .min(1, QUANTITY_MESSAGE)
+        .max(CART_LIMITS.maxQuantityPerLine, QUANTITY_MESSAGE),
+    }, "Your cart is invalid. Please refresh the page and try again."),
+    "Your cart is invalid. Please refresh the page and try again.",
   )
   .min(1, "Your cart is empty.")
   .max(CART_LIMITS.maxLines, `A cart can hold at most ${CART_LIMITS.maxLines} different products.`);

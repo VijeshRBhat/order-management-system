@@ -164,6 +164,7 @@ export default async function AdminOrderPage({ params }: { params: Promise<{ id:
           <AdminCard title="Actions">
             <div className="p-5">
               <OrderActions
+                key={`${order.status}:${order.refundRequestedAt ?? ""}:${order.stripeRefundId ?? ""}`}
                 fulfil={
                   adminTransitions.includes("fulfilled") && !refundPending
                     ? fulfilOrderAction.bind(null, order.id)

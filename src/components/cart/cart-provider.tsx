@@ -21,6 +21,7 @@ export interface CartContextValue {
   add(productId: string, quantity: number, max?: number): void;
   setQuantity(productId: string, quantity: number, max?: number): void;
   remove(productId: string): void;
+  removeProducts(productIds: readonly string[]): void;
   clear(): void;
 }
 
@@ -46,6 +47,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
       add: (productId, quantity, max) => store.add(productId, quantity, max),
       setQuantity: (productId, quantity, max) => store.setQuantity(productId, quantity, max),
       remove: (productId) => store.remove(productId),
+      removeProducts: (productIds) => store.removeProducts(productIds),
       clear: () => store.clear(),
     }),
     [lines, hydrated, store],

@@ -66,12 +66,20 @@ export class SystemOrderRepository implements OrderLookup {
   /**
    * Cancel a pending order and release its stock. Throws InvalidTransitionError if it is no longer pending.
    * Pass the PaymentIntent when its payment was refunded, so a late paid webhook is not refunded again.
+   * `cancelledBy` records a customer cancelling their own order (ownership must already be verified);
+   * omitted, the change is recorded as a system action.
    */
-  async cancel(orderId: string, note: string, refundedPaymentIntentId?: string): Promise<SystemCancelResult> {
+  async cancel(
+    orderId: string,
+    note: string,
+    refundedPaymentIntentId?: string,
+    cancelledBy?: { customerId: string },
+  ): Promise<SystemCancelResult> {
     const { data, error } = await this.serviceClient.rpc("cancel_order_system", {
       p_order_id: orderId,
       p_note: note,
       p_payment_intent_id: refundedPaymentIntentId ?? null,
+      ...(cancelledBy ? { p_source: "customer" as const, p_actor: cancelledBy.customerId } : {}),
     });
     if (error) throw fromPostgrestError(error, "systemOrders.cancel");
     return data === "noop" ? "noop" : "cancelled";

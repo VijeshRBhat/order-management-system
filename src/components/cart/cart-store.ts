@@ -85,6 +85,14 @@ export class CartStore {
     this.commit(current.filter((l) => l.productId !== productId));
   }
 
+  /** Drop every line for these products in one update (e.g. the items of a paid order). */
+  removeProducts(productIds: readonly string[]): void {
+    const drop = new Set(productIds);
+    const current = this.getSnapshot();
+    if (!current.some((l) => drop.has(l.productId))) return;
+    this.commit(current.filter((l) => !drop.has(l.productId)));
+  }
+
   clear(): void {
     if (this.getSnapshot().length === 0) return;
     this.commit(EMPTY);

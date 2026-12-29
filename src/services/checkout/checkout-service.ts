@@ -92,7 +92,9 @@ export class CheckoutService {
     }
 
     try {
-      await this.cancel(orderId, "Customer left Stripe Checkout without paying");
+      await this.systemOrders.cancel(orderId, "Cancelled by the customer before payment", undefined, {
+        customerId: user.id,
+      });
     } catch (error) {
       // Lost a race with another transition (e.g. the expiry cron).
       if (error instanceof InvalidTransitionError) return "already_closed";

@@ -222,7 +222,13 @@ export interface Database {
         Returns: undefined;
       };
       cancel_order_system: {
-        Args: { p_order_id: string; p_note: string; p_payment_intent_id?: string | null };
+        Args: {
+          p_order_id: string;
+          p_note: string;
+          p_payment_intent_id?: string | null;
+          p_source?: "system" | "customer";
+          p_actor?: string | null;
+        };
         Returns: string;
       };
       defer_expiry_check: { Args: { p_order_ids: string[] }; Returns: undefined };

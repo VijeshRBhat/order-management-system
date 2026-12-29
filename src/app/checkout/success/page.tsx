@@ -49,7 +49,9 @@ export default async function CheckoutSuccessPage({ searchParams }: PageProps) {
       ) : null}
       <Container size="narrow" className="py-12 sm:py-16">
         <article aria-labelledby="confirmation-heading" className="flex flex-col gap-8">
-          {paid ? <ClearCart /> : null}
+          {paid ? (
+            <ClearCart orderId={order.id} productIds={order.items.map((item) => item.productId)} />
+          ) : null}
           <header className="flex flex-col items-center gap-5 text-center animate-fade-up">
             <ConfirmationIcon state={paid ? "paid" : cancelled ? "cancelled" : "pending"} />
             <div className="flex flex-col items-center gap-3">

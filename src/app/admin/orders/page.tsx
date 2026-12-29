@@ -3,7 +3,7 @@ import { z } from "zod";
 import { isId } from "@/domain/ids";
 import { ORDER_STATUS_LABELS, isOrderStatus } from "@/domain/order-status";
 import { requireAdminPage } from "@/lib/auth/session";
-import { AdminOrderRepository } from "@/repositories/admin-order-repository";
+import { AdminOrderRepository, SHORT_ID_PATTERN } from "@/repositories/admin-order-repository";
 import { OrderFilters } from "@/components/admin/order-filters";
 import { PageHeader } from "@/components/admin/page-header";
 import { OrdersTable } from "@/components/admin/orders-table";
@@ -38,15 +38,18 @@ function parseFilters(params: SearchParams) {
     .catch(1)
     .parse(first(params.page) ?? 1);
   const isOrderId = isId(query);
-  const isEmailFragment = !isOrderId && EMAIL_SEARCH_PATTERN.test(query);
+  const shortId = query.replace(/^#/, "");
+  const isShortId = !isOrderId && SHORT_ID_PATTERN.test(shortId);
+  const isEmailFragment = !isOrderId && !isShortId && EMAIL_SEARCH_PATTERN.test(query);
 
   return {
     status: isOrderStatus(rawStatus) ? rawStatus : undefined,
     query,
     page,
     orderId: isOrderId ? query.toLowerCase() : undefined,
+    shortId: isShortId ? shortId.toLowerCase() : undefined,
     emailContains: isEmailFragment ? query : undefined,
-    invalidQuery: query.length > 0 && !isOrderId && !isEmailFragment,
+    invalidQuery: query.length > 0 && !isOrderId && !isShortId && !isEmailFragment,
   };
 }
 
@@ -64,6 +67,7 @@ export default async function AdminOrdersPage({
       : repository.list({
           status: filters.status,
           orderId: filters.orderId,
+          shortId: filters.shortId,
           emailContains: filters.emailContains,
           page: filters.page,
           pageSize: PAGE_SIZE,

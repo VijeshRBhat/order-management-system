@@ -111,11 +111,11 @@ export function OrderFilters({
         </div>
         {invalidQuery ? (
           <p id="orders-query-error" role="alert" className="text-xs text-destructive">
-            Search must be a full order ID or part of an email (letters, digits and @ . _ + -).
+            Search must be an order ID (full, or the 8 characters shown as #xxxxxxxx) or part of an email (letters, digits and @ . _ + -).
           </p>
         ) : null}
         <p id="orders-query-hint" className="text-xs text-muted-foreground">
-          Full order ID, or part of the customer&apos;s email.
+          Order ID (full or the 8-character #short id), or part of the customer&apos;s email.
         </p>
       </form>
     </div>
