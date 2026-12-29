@@ -116,23 +116,20 @@ export interface AdminNavProps {
 const FOOTER_ITEM =
   "flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm text-muted-foreground transition-colors hover:bg-sidebar-accent/60 hover:text-sidebar-foreground";
 
-function AccountFooter({ email, name, storefrontUrl, signOutAction, onNavigate }: AdminNavProps & { onNavigate?: () => void }) {
+function AccountFooter({ email, name, signOutAction, onNavigate }: AdminNavProps & { onNavigate?: () => void }) {
   return (
     <div className="space-y-1">
       <p className="truncate px-3 pb-1 text-xs text-muted-foreground" title={email}>
         Signed in as <span className="font-medium text-sidebar-foreground">{name?.trim() || email}</span>
       </p>
-      <a
-        href={storefrontUrl}
-        target="_blank"
-        rel="noopener noreferrer"
-        onClick={onNavigate}
-        className={cn(FOOTER_ITEM, FOCUS_RING)}
-      >
-        <ExternalLink aria-hidden="true" className="size-4" />
-        View storefront
-        <span className="sr-only">(opens in a new tab)</span>
-      </a>
+      {/* POST to the console's handoff route, which signs this admin in on the storefront. */}
+      <form method="post" action="/storefront-handoff" target="_blank" onSubmit={onNavigate}>
+        <button type="submit" className={cn(FOOTER_ITEM, FOCUS_RING)}>
+          <ExternalLink aria-hidden="true" className="size-4" />
+          View storefront
+          <span className="sr-only">(opens in a new tab, signed in as you)</span>
+        </button>
+      </form>
       <form action={signOutAction}>
         <button type="submit" className={cn(FOOTER_ITEM, FOCUS_RING)}>
           <LogOut aria-hidden="true" className="size-4" />
