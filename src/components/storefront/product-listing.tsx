@@ -20,6 +20,7 @@ import { ProductGrid } from "@/components/storefront/product-grid";
 import {
   Pagination,
   PaginationContent,
+  PaginationEllipsis,
   PaginationItem,
   PaginationLink,
   PaginationNext,
@@ -272,6 +273,16 @@ export function ProductListing({
   );
 }
 
+/** First, last and the current page's neighbours; null marks a gap ("…"). */
+function pageWindow(page: number, pageCount: number): (number | null)[] {
+  const wanted = new Set([1, pageCount, page - 1, page, page + 1].filter((n) => n >= 1 && n <= pageCount));
+  // Avoid a lone gap of one page: show the page instead of "…".
+  if (wanted.has(3) && !wanted.has(2)) wanted.add(2);
+  if (wanted.has(pageCount - 2) && !wanted.has(pageCount - 1)) wanted.add(pageCount - 1);
+  const sorted = [...wanted].sort((a, b) => a - b);
+  return sorted.flatMap((n, index) => (index > 0 && n - sorted[index - 1] > 1 ? [null, n] : [n]));
+}
+
 function ListingPagination({
   page,
   pageCount,
@@ -282,7 +293,7 @@ function ListingPagination({
   hrefFor: (page: number) => string;
 }) {
   if (pageCount <= 1) return null;
-  const pages = Array.from({ length: pageCount }, (_, index) => index + 1);
+  const pages = pageWindow(page, pageCount);
   return (
     <Pagination className="mt-10">
       <PaginationContent>
@@ -291,13 +302,19 @@ function ListingPagination({
             <PaginationPrevious href={hrefFor(page - 1)} />
           </PaginationItem>
         ) : null}
-        {pages.map((n) => (
-          <PaginationItem key={n}>
-            <PaginationLink href={hrefFor(n)} isActive={n === page}>
-              {n}
-            </PaginationLink>
-          </PaginationItem>
-        ))}
+        {pages.map((n, index) =>
+          n === null ? (
+            <PaginationItem key={`gap-${index}`}>
+              <PaginationEllipsis />
+            </PaginationItem>
+          ) : (
+            <PaginationItem key={n}>
+              <PaginationLink href={hrefFor(n)} isActive={n === page}>
+                {n}
+              </PaginationLink>
+            </PaginationItem>
+          ),
+        )}
         {page < pageCount ? (
           <PaginationItem>
             <PaginationNext href={hrefFor(page + 1)} />
