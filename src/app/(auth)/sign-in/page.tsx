@@ -1,8 +1,6 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { AuthCard } from "@/components/auth/auth-card";
-import { GoogleButton } from "@/components/auth/google-button";
-import { signInWithGoogleAction } from "../oauth/actions";
 import { AuthLink } from "@/components/auth/auth-link";
 import { FormStatus } from "@/components/auth/form-status";
 import { SignInForm } from "@/components/auth/sign-in-form";
@@ -15,7 +13,6 @@ export const metadata: Metadata = { title: "Sign in" };
 /** Only known codes are rendered; the query string itself is never echoed. */
 const ERROR_MESSAGES: Partial<Record<string, string>> = {
   link_invalid: "That link is invalid or has expired. Please request a new one.",
-  oauth_failed: "Google sign-in is unavailable right now. Please use your email and password.",
 };
 
 interface SignInPageProps {
@@ -50,7 +47,6 @@ export default async function SignInPage({ searchParams }: SignInPageProps) {
           <FormStatus state={{ status: "error", error: linkError }} />
         </div>
       ) : null}
-      <GoogleButton action={signInWithGoogleAction} next={next} />
       <SignInForm action={signInAction} next={next} />
     </AuthCard>
   );
