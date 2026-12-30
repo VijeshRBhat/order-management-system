@@ -175,6 +175,7 @@ pre.mermaid{background:#f6f8fa;border-radius:8px;padding:1rem;overflow:auto}code
   class CheckoutService {
     +startCheckout(user, lines) StartedCheckout
     +abandonCheckout(user, orderId) AbandonOutcome
+    +retryCheckout(user, orderId) StartedCheckout
     +resumeCheckout(user, orderId) ResumeCheckoutResult
     -compensate(orderId, sessionId) void
   }
@@ -325,6 +326,8 @@ pre.mermaid{background:#f6f8fa;border-radius:8px;padding:1rem;overflow:auto}code
     W-&gt;&gt;ST: expire session (if still open)
     W-&gt;&gt;DB: apply_stripe_event(cancel)
     Note over DB: pending_payment → cancelled&lt;br/&gt;stock released + order_released movement
+    C-&gt;&gt;A: Back to /cart (cancel_url)
+    A--&gt;&gt;C: &quot;payment declined&quot; notice + Try again&lt;br/&gt;(retryCheckout: new order, same items)
   end
 </pre><hr><h2 id="6-sequence-admin-view-storefront-sign-in-handoff">6. Sequence: admin &quot;View storefront&quot; sign-in handoff</h2><p>The admin console and the storefront are separate origins with separate session cookies. &quot;View storefront&quot;</p><p>signs the admin in on the storefront as the same account, without a password, using a single-use token.</p><pre class="mermaid">sequenceDiagram
   autonumber

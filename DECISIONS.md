@@ -2,107 +2,101 @@
 
 ## Stock reservation and concurrency
 
-Reservation is an **immediate decrement** of `inventory.on_hand` inside one database function,
-`create_order()`. Every reservation or release is logged as a row in `stock_movements`.
+I reserve stock by taking it off the shelf the moment an order is created, not when it is paid.
+If payment doesn't happen, it goes back. Every change is logged in `stock_movements` with a reason.
 
-`create_order` (`SECURITY DEFINER`, one transaction):
+This happens in one database function, `create_order()`, in one transaction, so it fully
+happens or not at all:
 
-1. Validates the payload (≤ 20 lines, UUID ids, quantities 1–100) and merges duplicate lines.
-2. Takes a per-user advisory lock and caps unpaid orders at 3, so one account cannot hoard stock.
-3. Runs `SELECT … FOR UPDATE` on each inventory row, **in `product_id` order** so that overlapping
-   carts cannot deadlock. While the lock is held it checks that the product is active and that
-   `on_hand >= quantity`, and prices the line from `products.price_minor`.
-4. Inserts the order and its `order_items`, copying name, SKU and unit price at order time. It then
-   decrements stock and writes one `order_reserved` movement per line.
+1. It checks the request (at most 20 products, quantities 1 to 100).
+2. It locks the customer, so their tabs go one at a time, and refuses a fourth unpaid order.
+3. It locks each product's stock row (`SELECT … FOR UPDATE`), always in the same order (by product
+   id). The fixed order stops overlapping carts deadlocking.
+4. While holding the locks it checks the product is active and there is enough stock, takes the
+   price from the database, creates the order with prices copied onto each line, and reduces the
+   stock.
 
-When two buyers race for the last unit, the second blocks on the row lock. Once the first commits,
-READ COMMITTED re-reads the row for the second buyer, who then sees `on_hand = 0` and gets
-`insufficient_stock` back, with a JSON detail of how many are left. `CHECK (on_hand >= 0)` is a
-backstop. The client sends only ids and quantities; no client-submitted price or total is ever read.
+**Two buyers, one last unit.** The second buyer waits at the lock. When the first finishes, the
+second sees zero left and gets a clear "not enough stock" error. A `CHECK (on_hand >= 0)` rule
+means stock can never go negative. The browser only ever sends product ids and quantities; prices and totals always come from the database.
 
-**Release.** Only `_transition_order(…, 'cancelled')` returns stock. It locks the order row, so a
-concurrent second cancellation is a no-op and stock is never released twice. Triggers:
+**Giving stock back.** Stock is returned in exactly one place: when an order becomes cancelled. That
+step locks the order first, so two cancels at the same moment can't return the stock twice. An order
+is cancelled when:
 
-- `checkout.session.expired`. The session lives 31 minutes, Stripe's minimum; the database holds
-  the reservation for 35.
-- `payment_intent.payment_failed`. A declined card does not end a Checkout session, because the
-  customer can retry. The handler therefore expires the session first. If Stripe reports it
-  already complete because the retry succeeded, the order is left alone.
-- A failed Stripe session creation, a customer or admin cancel, or the daily safety-net cron. Each
-  expires the Stripe session first, so nobody can pay for an order whose stock was released.
+- Stripe tells us the checkout session expired. Stripe's page lasts 31 minutes and we hold stock
+  for 35, so stock is never freed while the customer can still pay.
+- A card is declined. We close the Stripe session first so a later retry can't pay for a cancelled
+  order.
+- The customer or admin cancels, or the daily clean-up job finds it expired.
+
+Checkout also clears stale reservations on the products it needs, leaving orders with a Stripe
+session to the webhook and the clean-up job.
 
 ## Webhook idempotency
 
-1. **Event-id ledger.** `apply_stripe_event()` inserts the event id into `stripe_events` with
-   `ON CONFLICT DO NOTHING`. It does this **in the same transaction** as the order transition.
-   - A replayed event returns `duplicate`; simultaneous copies serialise on the primary key.
-   - If processing fails, the ledger insert rolls back too and the endpoint returns 500, so
-     Stripe's retry starts clean.
-   - `is_stripe_event_processed()` is checked before Stripe-side side effects, so a replay does
-     not repeat them.
-2. **State-machine idempotency.** `checkout.session.completed` and `payment_intent.succeeded` carry
-   the same signal; moving an order to the status it already has is a `noop`.
+Stripe can send an event twice, late, or alongside another. Two things make that harmless:
 
-`mark_paid` checks amount and currency against the order (Adaptive Pricing is disabled). A payment
-that cannot be applied, such as a wrong amount or an already-cancelled order, is recorded as
-`conflict`, logged and **refunded automatically**.
+1. **A ledger of event ids.** `apply_stripe_event()` saves each Stripe event id in `stripe_events`
+   **in the same transaction** as the order update. A repeated id is a `duplicate` and does
+   nothing; two simultaneous copies can't both get in, as the id is the primary key. If
+   processing fails, the id rolls back too and we return 500, so Stripe retries cleanly. The
+   function locks the order row first, so two events for one order queue instead of deadlocking.
+2. **Status changes that can't repeat.** Moving an order to the status it already has does
+   nothing, so `checkout.session.completed` and `payment_intent.succeeded` for the same payment
+   don't double up.
 
-The webhook is the only path to `paid` and `refunded`. The success page only reads status, and the
-admin RPC refuses both states.
+Before marking paid, we check the amount and currency. A payment we can't
+accept (wrong amount, or an already-cancelled order) is recorded as a `conflict` and
+**refunded automatically**.
 
-**Refunds.** The admin flow first records `refund_requested_at` under the row lock, which blocks
-fulfilment. It then calls `refunds.create` with a per-order idempotency key. `charge.refunded` then
-marks the order `refunded`. If that event arrives before the paid event, the handler finds the order
-through the PaymentIntent metadata and cancels it.
+Only the webhook can make an order `paid` or `refunded`; the success page just reads status.
+
+**Refunds.** The admin's refund first marks the order "refund requested" under a lock, blocking
+fulfilment. It then calls `refunds.create` with a per-order idempotency key, so repeated
+clicks make one refund. The order becomes `refunded` when Stripe's `charge.refunded` arrives.
 
 ## RLS design
 
-There are two layers:
+Security works in two layers. **Grants** say which actions a role may try at all; I removed
+Supabase's default "allow everything" and granted back only what each role needs. **RLS policies**
+then say which rows those actions can reach.
 
-- **GRANTs** decide which operations a role may attempt. The migration revokes Supabase's default
-  `ALL` from `anon` and `authenticated`, then grants back the minimum, using column-level grants
-  where it matters.
-- **Policies** decide which rows those operations reach.
+Anything that changes several tables at once (checkout, stock changes, status changes) has no
+direct client access. It goes through database functions that check the caller's role
+themselves. The webhook and cron functions can only be run with the server's service key.
 
-Multi-step writes have no client grants at all. They go through `SECURITY DEFINER` functions with
-`search_path = ''`, which check the caller's role themselves. `EXECUTE` is revoked from `PUBLIC`
-and granted per function, and the webhook and cron functions can be executed by `service_role`
-only.
-
-| Table | anon | customer | admin |
+| Table | Visitor | Customer | Admin |
 |---|---|---|---|
-| products | active rows | active rows | all rows, update |
-| inventory, stock_movements | — | — | read (writes via RPC) |
-| orders, order_items, status history | — | own rows | all rows (writes via RPC) |
-| profiles | — | own row; may update `display_name` only | all rows |
+| products | active only | active only | all, can edit |
+| inventory, stock_movements | — | — | read (changes via functions) |
+| orders, order items, history | — | own only | all (changes via functions) |
+| profiles | — | own row, display name only | all |
 | stripe_events | — | — | read |
 
-Customers cannot read `inventory`; `get_storefront_products()` is a narrow read model returning
-active products with their available count.
+Customers never read `inventory` directly; `get_storefront_products()` returns just what the shop
+needs, including how many are available.
 
 **The tricky one: `profiles`.**
 
-- The role lives in `profiles`, so the admin policies on `profiles` have to read `profiles`. An
-  inline subquery there recurses into the same policy. `is_admin()` is therefore a
-  `SECURITY DEFINER` function, which reads the table as its owner without hitting RLS.
-- Customers need `UPDATE` on their own row, and a row policy cannot stop them from writing
-  `role = 'admin'`. A **column grant** does: `GRANT UPDATE (display_name)`.
-- The sign-up trigger always inserts `customer` and never trusts user metadata.
+- The admin role is stored in `profiles`, so the policy "admins can read all profiles" has to read
+  `profiles` itself, which made the policy call itself in a loop. I moved the check into an
+  `is_admin()` function that reads the table without going through RLS.
+- Customers need to edit their own profile, but a row policy can't stop them from also setting
+  `role = 'admin'`. A column grant can: customers may update `display_name` and nothing else.
+- New sign-ups always get the `customer` role; anything the browser sends is ignored.
 
-Admin access is checked three times: `requireAdminPage()` on every admin page, `requireAdmin()` in
-every admin server action, and `is_admin()` inside every RPC. Middleware only does an early
-redirect.
+Admin access is checked on every admin page, in every admin action, and again inside every
+database function.
 
 ## What I'd do differently with more time
 
-- **Concurrency tests in CI.** PGlite has one connection, so `test:db` is sequential.
-  `npm run race-test` fires parallel `create_order` calls at a real project; I would run it in CI
-  against Supabase local.
 - **Expiry inside the database.** I would use `pg_cron` instead of a daily Vercel cron; the Hobby
   plan only allows daily jobs.
-- **Partial refunds and optional restock on refund.** Today stock is restored manually, with a
-  reason.
-- **End-to-end tests.** Playwright against Stripe test mode.
+- **Anti-hoarding beyond the pending cap.** One account can hold at most 3 unpaid orders (20
+  products × 100 units each) for ~35 minutes, so abuse is bounded and self-healing, but many
+  accounts could keep stock locked. I'd add a per-product hold limit per customer, shorter holds
+  for scarce items, and rate limiting on checkout.
 
 ## Cut for time
 

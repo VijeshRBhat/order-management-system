@@ -222,6 +222,7 @@ classDiagram
   class CheckoutService {
     +startCheckout(user, lines) StartedCheckout
     +abandonCheckout(user, orderId) AbandonOutcome
+    +retryCheckout(user, orderId) StartedCheckout
     +resumeCheckout(user, orderId) ResumeCheckoutResult
     -compensate(orderId, sessionId) void
   }
@@ -396,6 +397,8 @@ sequenceDiagram
     W->>ST: expire session (if still open)
     W->>DB: apply_stripe_event(cancel)
     Note over DB: pending_payment → cancelled<br/>stock released + order_released movement
+    C->>A: Back to /cart (cancel_url)
+    A-->>C: "payment declined" notice + Try again<br/>(retryCheckout: new order, same items)
   end
 ```
 
