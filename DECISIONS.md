@@ -93,14 +93,14 @@ database function.
 
 - **Expiry inside the database.** I would use `pg_cron` instead of a daily Vercel cron; the Hobby
   plan only allows daily jobs.
-- **Anti-hoarding beyond the pending cap.** One account can hold at most 3 unpaid orders (20
-  products × 100 units each) for ~35 minutes, so abuse is bounded and self-healing, but many
-  accounts could keep stock locked. I'd add a per-product hold limit per customer, shorter holds
-  for scarce items, and rate limiting on checkout.
+- **Stronger limits on stock hoarding.** Today a customer can have at most 3 unpaid orders, and
+  each one releases its stock after about 35 minutes. That stops one account blocking stock for
+  long, but someone with many accounts could keep doing it. I'd add a limit on how many units of
+  one product a customer can hold, shorter holds for items that are nearly sold out, and rate
+  limiting on checkout.
 
 ## Cut for time
 
-- **Guest checkout.** An account is required, which keeps "My orders" and order ownership simple.
 - **Server-side cart.** The cart lives in `localStorage` (cleared on sign-out), so it survives
   reloads but not a change of device.
 - **Out of scope per the brief.** Email, shipping, tax and multi-currency are not handled;
