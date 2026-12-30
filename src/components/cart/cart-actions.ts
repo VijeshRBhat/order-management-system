@@ -9,4 +9,5 @@ export interface CartActions {
   loadProducts(productIds: string[]): Promise<ActionResult<StorefrontProduct[]>>;
   startCheckout(lines: CartLineInput[]): Promise<ActionResult<{ url: string }>>;
   abandonCheckout(orderId: string): Promise<ActionResult<{ outcome: AbandonOutcome }>>;
+  retryCheckout(orderId: string): Promise<ActionResult<{ url: string }>>;
 }

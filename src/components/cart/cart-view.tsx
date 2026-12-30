@@ -88,7 +88,11 @@ export function CartView({
   );
 
   const notice = abandoned ? (
-    <AbandonCheckoutNotice orderId={abandoned} abandonCheckout={actions.abandonCheckout} />
+    <AbandonCheckoutNotice
+      orderId={abandoned}
+      abandonCheckout={actions.abandonCheckout}
+      retryCheckout={actions.retryCheckout}
+    />
   ) : null;
 
   if (!cart.hydrated || (state.status === "loading" && cart.lines.length > 0)) {

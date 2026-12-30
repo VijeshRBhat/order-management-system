@@ -84,7 +84,9 @@ export class CheckoutService {
 
   async abandonCheckout(user: SessionUser, orderId: string): Promise<AbandonOutcome> {
     const order = await this.loadOwnOrder(user, orderId);
-    if (order.status !== "pending_payment") return "already_closed";
+    if (order.status !== "pending_payment") {
+      return cancelledForFailedPayment(order) ? "payment_declined" : "already_closed";
+    }
 
     if (order.stripeCheckoutSessionId) {
       const result = await this.gateway.expireCheckoutSession(order.stripeCheckoutSessionId);
@@ -101,6 +103,22 @@ export class CheckoutService {
       throw error;
     }
     return "cancelled";
+  }
+
+  /**
+   * "Try again" after a declined card: start a fresh checkout for the same
+   * products and quantities. The lines come from the customer's own cancelled
+   * order, and prices and stock are re-checked as for any checkout.
+   */
+  async retryCheckout(user: SessionUser, orderId: string): Promise<StartedCheckout> {
+    const order = await this.loadOwnOrder(user, orderId);
+    if (order.status !== "cancelled") {
+      throw new ValidationError("This order can no longer be retried.");
+    }
+    return this.startCheckout(
+      user,
+      order.items.map((item) => ({ productId: item.productId, quantity: item.quantity })),
+    );
   }
 
   /**
@@ -235,4 +253,14 @@ export class CheckoutService {
     for (const [key, value] of Object.entries(query)) url.searchParams.set(key, value);
     return url.toString();
   }
+}
+
+/** True when the order's cancellation came from Stripe reporting a failed payment. */
+function cancelledForFailedPayment(order: OrderDetail): boolean {
+  if (order.status !== "cancelled") return false;
+  const cancellation = order.history.findLast((entry) => entry.toStatus === "cancelled");
+  return (
+    cancellation?.source === "stripe_webhook" &&
+    /payment_intent\.payment_failed|checkout\.session\.async_payment_failed/.test(cancellation.note ?? "")
+  );
 }

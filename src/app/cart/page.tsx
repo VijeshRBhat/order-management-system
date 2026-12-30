@@ -5,7 +5,7 @@ import { CartView } from "@/components/cart/cart-view";
 import { Container } from "@/components/layout/container";
 import { getSessionUser } from "@/lib/auth/session";
 import type { CartActions } from "@/components/cart/cart-actions";
-import { abandonCheckoutAction, startCheckoutAction } from "../checkout/actions";
+import { abandonCheckoutAction, retryCheckoutAction, startCheckoutAction } from "../checkout/actions";
 import { loadCartProductsAction } from "./actions";
 
 export const metadata: Metadata = { title: "Your cart" };
@@ -14,6 +14,7 @@ const CART_ACTIONS: CartActions = {
   loadProducts: loadCartProductsAction,
   startCheckout: startCheckoutAction,
   abandonCheckout: abandonCheckoutAction,
+  retryCheckout: retryCheckoutAction,
 };
 
 type PageProps = { searchParams: Promise<Record<string, string | string[] | undefined>> };

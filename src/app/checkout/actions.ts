@@ -70,6 +70,17 @@ export async function abandonCheckoutAction(
   });
 }
 
+/** "Try again" after a declined card: a fresh checkout for the same items. */
+export async function retryCheckoutAction(orderId: unknown): Promise<ActionResult<{ url: string }>> {
+  return runAction("retryCheckout", async () => {
+    const parsed = idSchema.safeParse(orderId);
+    if (!parsed.success) throw new ValidationError("Invalid order reference.");
+    const ctx = await requireUser();
+    const { url } = await checkoutService(ctx).retryCheckout(ctx.user, parsed.data);
+    return { url };
+  });
+}
+
 /** "Pay now" on a pending order: the client redirects to the returned Stripe URL. */
 export async function resumeCheckoutAction(
   orderId: unknown,

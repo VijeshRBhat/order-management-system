@@ -70,8 +70,9 @@ export interface CartLineInput {
  * - cancelled: the reservation was released.
  * - already_closed: the order is no longer pending (paid, cancelled, ...); nothing to do.
  * - payment_in_progress: Stripe already completed the session; the webhook will mark it paid.
+ * - payment_declined: the order was already cancelled because Stripe reported a failed payment.
  */
-export type AbandonOutcome = "cancelled" | "already_closed" | "payment_in_progress";
+export type AbandonOutcome = "cancelled" | "already_closed" | "payment_in_progress" | "payment_declined";
 
 /** Result of "Pay now" on a pending order: back to its Stripe session, or why not. */
 export type ResumeCheckoutResult =
